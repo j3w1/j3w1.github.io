@@ -18,7 +18,7 @@
     "icons": "node scripts/icons.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
-    "subset-font": "^2.9.0"
+    "@playwright/test": "^1.65.2",
+    "subset-font": "^2.10.0"
   }
 }
