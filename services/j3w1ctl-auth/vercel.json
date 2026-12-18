@@ -6,7 +6,7 @@
   "crons": [
     {
       "path": "/api/internal/cleanup-staging",
-      "schedule": "17 * * * *"
+      "schedule": "17 4 * * *"
     }
   ]
 }
