@@ -1,21 +1,24 @@
 name: ci
 
-# GitHub Pages serves `main` verbatim; nothing here deploys. This is the gate
-# that keeps the committed generated artifacts current, the cache tokens in
-# step, the byte budgets honest, and the accessibility contract enforced.
+# Builds dist/ with Vite, verifies generated artifacts, contract tests, and
+# Playwright browser suites against the built dist/ artifact, and publishes
+# dist/ to GitHub Pages on main (or manual dispatch) only after all gates pass.
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   checks:
     runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}-checks-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,6 +27,8 @@ jobs:
           # every file look added today.
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Build dist/
+        run: npm run build
       - name: Public site contract, parity, tree and static tests
         run: npm test
       - name: j3w1ctl-auth service tests
@@ -43,11 +48,16 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     needs: checks
+    concurrency:
+      group: ${{ github.workflow }}-browser-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Build dist/
+        run: npm run build
       # Both packages resolve the same Playwright build (test/shared-constants
       # enforces it), so one browser install serves both suites.
       - run: npx playwright install --with-deps chromium
@@ -63,3 +73,32 @@ jobs:
             test-results/
             services/j3w1ctl-auth/test-results/
           if-no-files-found: ignore
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [checks, browser]
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build dist/
+        run: npm run build
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
