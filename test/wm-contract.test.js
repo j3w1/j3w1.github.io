@@ -109,8 +109,10 @@ test("the pre-paint decision script and session.js agree on storage keys and red
   }
   assert.match(html, /navigator\.webdriver/, "automation must skip the greeter");
 
+  const wmSource = await read("src", "wm.js");
   const curtain = await read("src", "Curtain.vue");
-  assert.match(curtain, /reducedMotion/, "the greeter must honour reduced motion");
+  assert.match(wmSource, /reducedMotion/, "wm.js must honour reduced motion");
+  assert.match(curtain, /\bcalm\b/, "the greeter must honour reduced motion via calm");
 });
 
 test("the fallback path covers no-JS and a failed boot", async () => {
