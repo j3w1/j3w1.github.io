@@ -279,7 +279,7 @@ test("pinned font sources use HTTPS with SHA-256 checksums and CI caches .cache/
     assert.match(SOURCES[key].sha256, /^[0-9a-f]{64}$/);
   }
   const ci = await fs.readFile(path.join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
-  const cacheIndex = ci.indexOf("uses: actions/cache@v6");
+  const cacheIndex = ci.search(/uses:\s*actions\/cache@/);
   const checkIndex = ci.indexOf("run: npm run check");
   assert.ok(cacheIndex >= 0, "CI must cache pinned font sources");
   assert.ok(cacheIndex < checkIndex, "font cache must run before npm run check");
