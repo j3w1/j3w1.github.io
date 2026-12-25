@@ -256,15 +256,11 @@ const onBackdrop = (e) => {
                   <span>{{ grp.name }}</span>
                   <small>{{ grp.items.length }}</small>
                 </div>
-                <button
+                <div
                   v-for="item in grp.items"
-                  :id="`command-result-${item.flatIndex}`"
                   :key="item.label"
-                  type="button"
-                  role="option"
-                  class="j3-command-palette-option"
-                  :class="{ 'is-selected': item.flatIndex === sel }"
-                  :aria-selected="String(item.flatIndex === sel)"
+                  class="j3-command-palette-option wm-launcher-row"
+                  :data-selected="item.flatIndex === sel ? 'true' : undefined"
                   @pointerenter="sel = item.flatIndex"
                   @mousedown.prevent
                   @click="runSelection(item)"
@@ -272,11 +268,19 @@ const onBackdrop = (e) => {
                   <span v-if="item.flatIndex === sel" class="j3-command-palette-tick" aria-hidden="true">
                     <J3Icon name="check" :size="12" />
                   </span>
-                  <span class="j3-command-palette-text">{{ item.label }}</span>
+                  <button
+                    :id="`command-result-${item.flatIndex}`"
+                    type="button"
+                    role="option"
+                    class="j3-command-palette-text wm-launcher-hit"
+                    :class="{ 'is-selected': item.flatIndex === sel }"
+                    :aria-selected="String(item.flatIndex === sel)"
+                    @pointerenter="sel = item.flatIndex"
+                  >{{ item.label }}</button>
                   <span v-if="item.shortcut" class="j3-command-palette-option-keys" aria-hidden="true">
                     <J3Kbd v-for="(k, ki) in item.shortcut" :key="ki">{{ k }}</J3Kbd>
                   </span>
-                </button>
+                </div>
               </template>
             </template>
             <p v-else class="j3-command-palette-empty">Press Enter to run as i3-msg.</p>

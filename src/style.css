@@ -456,6 +456,24 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
   color: var(--color-v5-muted);
 }
 
+.wm-launcher-row[data-selected="true"] {
+  padding: 4px 8px;
+  gap: var(--v5-size-space-4);
+  background: var(--color-v5-hover);
+  color: var(--color-v5-heading);
+  font-weight: 700;
+}
+
+.wm-launcher-hit {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 /* Desktop tiles */
 .wm-desk {
   position: relative;
