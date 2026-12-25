@@ -4,18 +4,14 @@
    lazy async chunks for secondary apps, and error boundary for spawned apps. */
 import { J3Icon } from "@j3w1/ui";
 import { computed, defineAsyncComponent, onErrorCaptured } from "vue";
-import About from "./apps/About.vue";
-import Books from "./apps/Books.vue";
 import Files from "./apps/Files.vue";
-import Photo from "./apps/Photo.vue";
-import Project from "./apps/Project.vue";
-import Projects from "./apps/Projects.vue";
-import Writing from "./apps/Writing.vue";
 import Term from "./Term.vue";
 import { createShell } from "./shell.js";
 import { curtain, focused, isSticky, layout, leaf, locked, notify, prefs, wm } from "./wm.js";
 
-/* Secondary apps split into lazy async chunks so initial JS stays lean. */
+/* Non-home workspace apps and secondary apps split into lazy async chunks so initial JS stays lean. */
+const About = defineAsyncComponent(() => import("./apps/About.vue"));
+const Books = defineAsyncComponent(() => import("./apps/Books.vue"));
 const Conky = defineAsyncComponent(() => import("./apps/Conky.vue"));
 const Ctl = defineAsyncComponent(() => import("./apps/Ctl.vue"));
 const Feh = defineAsyncComponent(() => import("./apps/Feh.vue"));
@@ -23,8 +19,12 @@ const Fetch = defineAsyncComponent(() => import("./apps/Fetch.vue"));
 const Htop = defineAsyncComponent(() => import("./apps/Htop.vue"));
 const Man = defineAsyncComponent(() => import("./apps/Man.vue"));
 const Matrix = defineAsyncComponent(() => import("./apps/Matrix.vue"));
+const Photo = defineAsyncComponent(() => import("./apps/Photo.vue"));
+const Project = defineAsyncComponent(() => import("./apps/Project.vue"));
+const Projects = defineAsyncComponent(() => import("./apps/Projects.vue"));
 const Ranger = defineAsyncComponent(() => import("./apps/Ranger.vue"));
 const VimFile = defineAsyncComponent(() => import("./apps/VimFile.vue"));
+const Writing = defineAsyncComponent(() => import("./apps/Writing.vue"));
 
 const props = defineProps({
   win: Object,

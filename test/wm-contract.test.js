@@ -111,7 +111,7 @@ test("the pre-paint decision script and session.js agree on storage keys and red
 
   const wmSource = await read("src", "wm.js");
   const curtain = await read("src", "Curtain.vue");
-  assert.match(wmSource, /reducedMotion/, "wm.js must honour reduced motion");
+  assert.match(wmSource, /prefers-reduced-motion: reduce/, "wm.js must honour reduced motion");
   assert.match(curtain, /\bcalm\b/, "the greeter must honour reduced motion via calm");
 });
 
