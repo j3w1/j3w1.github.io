@@ -1,6 +1,9 @@
 # Dependencies, in either package
 node_modules/
 
+# Vite build output
+dist/
+
 # Playwright output, in either package
 test-results/
 playwright-report/

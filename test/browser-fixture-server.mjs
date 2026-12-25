@@ -4,7 +4,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateSitePages } from "../services/j3w1ctl-auth/src/site-pages.js";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.join(repoRoot, "dist");
 const frontendOrigin = "http://127.0.0.1:8010";
 const authOrigin = "http://127.0.0.1:8011";
 const ast = (text) => [{ type: "paragraph", children: [{ type: "text", value: text }] }];
@@ -32,7 +33,21 @@ const fixtureState = {
   uploadNames: [],
 };
 const webp = Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AA/v89WAAAAA==", "base64");
-const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".ttf": "font/ttf" };
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".ttf": "font/ttf",
+  ".woff2": "font/woff2",
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".xml": "application/xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+};
 
 const json = (response, status, body, headers = {}) => {
   response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers });
@@ -70,8 +85,13 @@ const frontendServer = createServer(async (request, response) => {
   } catch {
     /* GitHub Pages answers every unknown path with 404.html; so does the fixture. */
     if (!path.extname(pathname) || pathname.endsWith(".html")) {
-      response.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      return response.end(await fs.readFile(path.join(root, "404.html")));
+      try {
+        const notFound = await fs.readFile(path.join(root, "404.html"));
+        response.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+        return response.end(notFound);
+      } catch {
+        return json(response, 500, { error: { code: "dist_missing", message: "dist/ has not been built; run npm run build first.", requestId: "fixture" } });
+      }
     }
     json(response, 404, { error: { code: "not_found", message: "Not found.", requestId: "fixture" } });
   }
