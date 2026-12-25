@@ -479,15 +479,15 @@ test("home terminal keeps single-line focus/* rows, flush frame, plain identity/
   expect(metrics.visibleBlocks).toContain("res");
   expect(metrics.visibleBlocks).toContain("up");
 
-  /* Workspace 3 (books) sidebar sits side-by-side in 2 grid columns; Workspace 5 (projects) names are not clipped to 28px */
-  await page.locator("body").press("3");
+  /* Workspace 5 (books) sidebar sits side-by-side in 2 grid columns; Workspace 3 (projects) names are not clipped to 28px */
+  await page.locator("body").press("5");
   await expect(page).toHaveURL(/#books$/);
   const booksCols = await page.evaluate(() =>
     getComputedStyle(document.querySelector('[data-wm-window="books-library"] .wm-files-body')).gridTemplateColumns.split(" ").length,
   );
   expect(booksCols).toBe(2);
 
-  await page.locator("body").press("5");
+  await page.locator("body").press("3");
   await expect(page).toHaveURL(/#projects$/);
   const projWidth = await page.evaluate(() =>
     document.querySelector('[data-wm-window="projects-table"] .project-selector')?.getBoundingClientRect().width ?? 0,

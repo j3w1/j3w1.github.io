@@ -1423,6 +1423,22 @@ html.wm-active .wm .workspace-layer,
   color: var(--color-v5-text);
 }
 
+.wm-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-top: var(--v5-size-space-4);
+  color: var(--color-v5-muted);
+}
+
+.wm-meta-row > p {
+  margin: 0;
+}
+
+.wm-meta-sep {
+  white-space: pre;
+}
+
 .wm .content-permalink {
   display: inline;
   margin: 0;
