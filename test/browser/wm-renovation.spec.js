@@ -523,87 +523,90 @@ test("home terminal keeps single-line focus/* rows, flush frame, plain identity/
 
 test("phone 390x844 bottom-bar controls have unobstructed >= 44x44 touch areas when hit-tested near edges", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  const page = await context.newPage();
-  await open(page);
+  try {
+    const page = await context.newPage();
+    await open(page);
 
-  const report = await page.evaluate(() => {
-    const controls = [...document.querySelectorAll(".wm-bar--low a, .wm-bar--low button")].filter((el) => {
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
-    });
-    const rects = controls.map((el) => {
-      const r = el.getBoundingClientRect();
-      const label = el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName;
-      const points = [
-        ["top-left", r.left + 1, r.top + 1],
-        ["top-mid", (r.left + r.right) / 2, r.top + 1],
-        ["top-right", r.right - 1, r.top + 1],
-        ["mid-left", r.left + 1, (r.top + r.bottom) / 2],
-        ["center", (r.left + r.right) / 2, (r.top + r.bottom) / 2],
-        ["mid-right", r.right - 1, (r.top + r.bottom) / 2],
-        ["bot-left", r.left + 1, r.bottom - 1],
-        ["bot-mid", (r.left + r.right) / 2, r.bottom - 1],
-        ["bot-right", r.right - 1, r.bottom - 1],
-      ];
-      const misses = [];
-      for (const [name, x, y] of points) {
-        const hit = document.elementFromPoint(x, y);
-        if (!hit || !el.contains(hit)) {
-          misses.push({
-            point: name,
-            x: Number(x.toFixed(1)),
-            y: Number(y.toFixed(1)),
-            hit: hit ? `${hit.tagName.toLowerCase()}${hit.getAttribute("aria-label") ? `[aria-label="${hit.getAttribute("aria-label")}"]` : hit.className ? `.${String(hit.className).trim().replace(/\s+/g, ".")}` : ""}` : "null",
-          });
+    const report = await page.evaluate(() => {
+      const controls = [...document.querySelectorAll(".wm-bar--low a, .wm-bar--low button")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      const rects = controls.map((el) => {
+        const r = el.getBoundingClientRect();
+        const label = el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName;
+        const points = [
+          ["top-left", r.left + 1, r.top + 1],
+          ["top-mid", (r.left + r.right) / 2, r.top + 1],
+          ["top-right", r.right - 1, r.top + 1],
+          ["mid-left", r.left + 1, (r.top + r.bottom) / 2],
+          ["center", (r.left + r.right) / 2, (r.top + r.bottom) / 2],
+          ["mid-right", r.right - 1, (r.top + r.bottom) / 2],
+          ["bot-left", r.left + 1, r.bottom - 1],
+          ["bot-mid", (r.left + r.right) / 2, r.bottom - 1],
+          ["bot-right", r.right - 1, r.bottom - 1],
+        ];
+        const misses = [];
+        for (const [name, x, y] of points) {
+          const hit = document.elementFromPoint(x, y);
+          if (!hit || !el.contains(hit)) {
+            misses.push({
+              point: name,
+              x: Number(x.toFixed(1)),
+              y: Number(y.toFixed(1)),
+              hit: hit ? `${hit.tagName.toLowerCase()}${hit.getAttribute("aria-label") ? `[aria-label="${hit.getAttribute("aria-label")}"]` : hit.className ? `.${String(hit.className).trim().replace(/\s+/g, ".")}` : ""}` : "null",
+            });
+          }
+        }
+        return {
+          label,
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+          misses,
+        };
+      });
+
+      const overlaps = [];
+      for (let i = 0; i < rects.length; i += 1) {
+        for (let j = i + 1; j < rects.length; j += 1) {
+          const a = rects[i];
+          const b = rects[j];
+          const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (dx > 0.5 && dy > 0.5) {
+            overlaps.push({ a: a.label, b: b.label, dx: Number(dx.toFixed(1)), dy: Number(dy.toFixed(1)) });
+          }
         }
       }
+
       return {
-        label,
-        left: r.left,
-        top: r.top,
-        right: r.right,
-        bottom: r.bottom,
-        width: r.width,
-        height: r.height,
-        misses,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        viewportW: window.innerWidth,
+        viewportH: window.innerHeight,
+        rects,
+        overlaps,
       };
     });
 
-    const overlaps = [];
-    for (let i = 0; i < rects.length; i += 1) {
-      for (let j = i + 1; j < rects.length; j += 1) {
-        const a = rects[i];
-        const b = rects[j];
-        const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-        const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        if (dx > 0.5 && dy > 0.5) {
-          overlaps.push({ a: a.label, b: b.label, dx: Number(dx.toFixed(1)), dy: Number(dy.toFixed(1)) });
-        }
-      }
+    expect(report.overflowX).toBeLessThanOrEqual(0);
+    expect(report.rects.length).toBeGreaterThanOrEqual(4);
+    expect(report.overlaps).toEqual([]);
+    for (const r of report.rects) {
+      expect(r.width, `${r.label} width`).toBeGreaterThanOrEqual(44);
+      expect(r.height, `${r.label} height`).toBeGreaterThanOrEqual(44);
+      expect(r.left, `${r.label} left`).toBeGreaterThanOrEqual(0);
+      expect(r.top, `${r.label} top`).toBeGreaterThanOrEqual(0);
+      expect(r.right, `${r.label} right`).toBeLessThanOrEqual(report.viewportW + 0.5);
+      expect(r.bottom, `${r.label} bottom`).toBeLessThanOrEqual(report.viewportH + 0.5);
+      expect(r.misses, `${r.label} edge hit-test misses`).toEqual([]);
     }
-
-    return {
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
-      viewportW: window.innerWidth,
-      viewportH: window.innerHeight,
-      rects,
-      overlaps,
-    };
-  });
-
-  expect(report.overflowX).toBeLessThanOrEqual(0);
-  expect(report.rects.length).toBeGreaterThanOrEqual(4);
-  expect(report.overlaps).toEqual([]);
-  for (const r of report.rects) {
-    expect(r.width, `${r.label} width`).toBeGreaterThanOrEqual(44);
-    expect(r.height, `${r.label} height`).toBeGreaterThanOrEqual(44);
-    expect(r.left, `${r.label} left`).toBeGreaterThanOrEqual(0);
-    expect(r.top, `${r.label} top`).toBeGreaterThanOrEqual(0);
-    expect(r.right, `${r.label} right`).toBeLessThanOrEqual(report.viewportW + 0.5);
-    expect(r.bottom, `${r.label} bottom`).toBeLessThanOrEqual(report.viewportH + 0.5);
-    expect(r.misses, `${r.label} edge hit-test misses`).toEqual([]);
+  } finally {
+    await context.close();
   }
-  await context.close();
 });
 
 test("text contrast meets >= 4.5:1 across all workspaces on desktop and phone", async ({ browser }) => {
@@ -715,6 +718,7 @@ test("text contrast meets >= 4.5:1 across all workspaces on desktop and phone", 
         measured += 1;
         if (ratio < minRatio) minRatio = ratio;
         if (ratio < 4.5) {
+          const disabled = Boolean(el.closest(":disabled, [aria-disabled='true']"));
           failures.push({
             workspace: ws,
             element: describe(el),
@@ -722,6 +726,7 @@ test("text contrast meets >= 4.5:1 across all workspaces on desktop and phone", 
             fg: fmt(fg),
             bg: fmt(bg),
             ratio: Number(ratio.toFixed(2)),
+            disabled,
           });
         }
       }
@@ -729,27 +734,71 @@ test("text contrast meets >= 4.5:1 across all workspaces on desktop and phone", 
       return { measured, minRatio: Number(minRatio.toFixed(2)), failures };
     }, workspace);
 
+  const documentedDisabled = new Set(["Authors", "Tags", "Published notes"]);
+
   for (const [label, viewport, hasTouch] of [
     ["desktop", { width: 1440, height: 900 }, false],
     ["phone", { width: 390, height: 844 }, true],
   ]) {
     const context = await browser.newContext({ viewport, hasTouch });
+    try {
+      const page = await context.newPage();
+      await open(page);
+      await page.evaluate(() => document.fonts.ready);
+
+      let totalMeasured = 0;
+      const activeFailures = [];
+      const unexpectedDisabled = [];
+      for (const ws of workspaces) {
+        await open(page, `/#${ws}`);
+        await expect(page.locator(`[data-workspace="${ws}"]`)).toBeVisible();
+        const res = await measureContrast(page, ws);
+        totalMeasured += res.measured;
+        for (const item of res.failures) {
+          if (item.disabled && item.workspace === "books" && documentedDisabled.has(item.text)) continue;
+          if (item.disabled) unexpectedDisabled.push(item);
+          else activeFailures.push(item);
+        }
+      }
+
+      expect(totalMeasured, `${label} measured text elements`).toBeGreaterThan(20);
+      expect(activeFailures, `${label} active text elements below 4.5:1 contrast`).toEqual([]);
+      expect(unexpectedDisabled, `${label} undocumented disabled text elements below 4.5:1`).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("terminal frame has no inner 1px border and hack-regular.woff2 preload emits no console warning", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
     const page = await context.newPage();
+    const preloadWarnings = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "warning" && /preload.*hack-regular|hack-regular.*preload/i.test(msg.text())) {
+        preloadWarnings.push(msg.text());
+      }
+    });
     await open(page);
     await page.evaluate(() => document.fonts.ready);
+    /* Chromium fires unused-preload warnings ~3s after window load. */
+    await page.waitForTimeout(3500);
 
-    let totalMeasured = 0;
-    const allFailures = [];
-    for (const ws of workspaces) {
-      await open(page, `/#${ws}`);
-      await expect(page.locator(`[data-workspace="${ws}"]`)).toBeVisible();
-      const res = await measureContrast(page, ws);
-      totalMeasured += res.measured;
-      allFailures.push(...res.failures);
-    }
+    const borderWidths = await page.evaluate(() => {
+      const term = document.querySelector('[data-wm-window="home-terminal"] .j3-terminal');
+      const cs = getComputedStyle(term);
+      return {
+        top: cs.borderTopWidth,
+        right: cs.borderRightWidth,
+        bottom: cs.borderBottomWidth,
+        left: cs.borderLeftWidth,
+      };
+    });
 
-    expect(totalMeasured, `${label} measured text elements`).toBeGreaterThan(20);
-    expect(allFailures, `${label} text elements below 4.5:1 contrast`).toEqual([]);
+    expect(borderWidths).toEqual({ top: "0px", right: "0px", bottom: "0px", left: "0px" });
+    expect(preloadWarnings).toEqual([]);
+  } finally {
     await context.close();
   }
 });

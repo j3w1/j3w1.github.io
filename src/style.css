@@ -1197,10 +1197,13 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-term > :not(.wm-term-copy) {
-  margin: -1px;
-  width: calc(100% + 2px);
-  min-height: calc(100% + 2px);
+  width: 100%;
+  min-height: 100%;
   box-sizing: border-box;
+}
+
+.wm-term .j3-terminal {
+  border: 0;
 }
 
 .wm-explorer {

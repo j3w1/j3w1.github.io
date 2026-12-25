@@ -91,7 +91,7 @@ const preserveStaticLinks = () => ({
     order: "pre",
     handler(html) {
       return html.replace(
-        /(href=")(\/assets\/(?:css\/site\.css|fonts\/[^"]+))(")/g,
+        /(href=")(\/assets\/(?:css\/site\.css(?:\?[^"]*)?|fonts\/[^"]+))(")/g,
         `$1${STATIC_SENTINEL}$2$3`,
       );
     },
