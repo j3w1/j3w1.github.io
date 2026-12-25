@@ -9,7 +9,7 @@
    executes those against the facade and answers with "" for success or a
    short reason, the way i3-msg prints its result. */
 
-import { LAYOUTS } from "./tree.js?v=20261225";
+import { LAYOUTS } from "./tree.js";
 
 export const parseCommand = (text) =>
   String(text ?? "")
@@ -23,9 +23,6 @@ export const parseCommand = (text) =>
 
 const DIRECTIONS = new Set(["left", "right", "up", "down"]);
 
-/* Each handler returns "" on success or a reason. `ctx` carries what the
-   commands need beyond the facade: the keys module (for modes), the workspace
-   list, and the session services the launcher used to reach directly. */
 const HANDLERS = {
   layout: (wm, ctx, args) => {
     const name = args.join("");
@@ -56,7 +53,7 @@ const HANDLERS = {
       if (target === "back_and_forth") return wm.moveToWorkspaceBackAndForth?.() ? "" : "nothing to go back to";
       const index = Number.parseInt(target, 10);
       const resolved = Number.isFinite(index) ? index : ctx.workspaces.indexOf(target) + 1;
-      if (resolved < 1 || resolved > ctx.workspaces.length) return "usage: move to workspace N";
+      if (resolved < 1 || resolved > 10) return "usage: move to workspace N";
       return wm.moveToWorkspaceIndex(resolved) ? "" : "no window";
     }
     if (args[0] === "position" && args[1] === "center") return wm.centerFloating?.() ? "" : "not floating";
@@ -78,14 +75,21 @@ const HANDLERS = {
   workspace: (wm, ctx, [target]) => {
     if (target === "next" || target === "prev") return wm.stepWorkspace?.(target === "next" ? 1 : -1) ? "" : "no such workspace";
     if (target === "back_and_forth") return wm.workspaceBackAndForth?.() ? "" : "nothing to go back to";
-    const index = Number.parseInt(target, 10);
-    if (Number.isFinite(index)) {
-      ctx.onWorkspaceRequest(index);
+    const m = /^(\d+)(?::(.+))?$/.exec(target ?? "");
+    if (m) {
+      const index = Number.parseInt(m[1], 10);
+      if (index < 1 || index > 10) return `no such workspace: ${target}`;
+      ctx.onWorkspaceRequest(index, m[2]);
       return "";
     }
     if (!ctx.workspaces.includes(target)) return `no such workspace: ${target}`;
     wm.openWorkspace(target);
     return "";
+  },
+  rename: (wm, ctx, args) => {
+    const idx = args.indexOf("to");
+    const name = (idx >= 0 ? args.slice(idx + 1) : args).join(" ");
+    return wm.renameWorkspace?.(name) ? "" : "usage: rename workspace to NAME";
   },
   restart: (wm) => (wm.restart(), ""),
   reload: (wm) => (wm.reload?.() ? "" : "nothing to reload"),
@@ -102,8 +106,20 @@ const HANDLERS = {
   bar: (wm, ctx, args) => {
     if (args[0] === "mode") return wm.setBarMode?.(args[1] ?? "toggle") ? "" : "usage: bar mode toggle|hide|dock";
     if (args[0] === "labels") return wm.setBarLabels?.(args[1]) ? "" : "usage: bar labels zh|en";
-    return "usage: bar mode toggle|hide|dock | bar labels zh|en";
+    if (args[0] === "position") return wm.setBarPosition?.(args[1] ?? "toggle") ? "" : "usage: bar position top|bottom|toggle";
+    return "usage: bar mode toggle|hide|dock | bar labels zh|en | bar position top|bottom";
   },
+  title_controls: (wm, ctx, [val = "toggle"]) => (wm.setTitleControls?.(val) ? "" : "usage: title_controls on|off|toggle"),
+  picom: (wm, ctx, args) => (args[0] === "dim" ? (wm.setPicomDim?.(args[1] ?? "toggle") ? "" : "usage: picom dim on|off|toggle") : "usage: picom dim on|off|toggle"),
+  focus_follows_mouse: (wm, ctx, [val = "toggle"]) => (wm.setFocusFollowsMouse?.(val) ? "" : "usage: focus_follows_mouse on|off|toggle"),
+  dunstctl: (wm, ctx, args) => {
+    if (args[0] === "set-paused") return wm.setDnd?.(args[1] ?? "toggle") ? "" : "";
+    if (args[0] === "history-pop") return wm.historyPop?.() ? "" : "no notification history";
+    if (/^close/.test(args[0] ?? "")) return (wm.closeNotifications?.(), "");
+    return "usage: dunstctl close-all | set-paused toggle|true|false | history-pop";
+  },
+  rofi: (wm) => (wm.openSwitcher?.(), ""),
+  vim: (wm, ctx, [file = ".config/i3/config"]) => (wm.openFile?.(file) ? "" : `cannot open ${file}`),
   gaps: (wm, ctx, args) => (wm.gaps?.(args) ? "" : "usage: gaps inner|outer current|all set|plus|minus N"),
   border: (wm, ctx, [style = "toggle", width]) => (wm.setBorder?.(style, width) ? "" : "no window"),
   sticky: (wm, ctx, [action = "toggle"]) => (wm.setSticky?.(action) ? "" : "sticky needs a floating spawned window"),
@@ -145,9 +161,6 @@ const HANDLERS = {
   nop: () => "",
 };
 
-/* Parses `[con_mark=x] focus`-style criteria off the front of a step. Marks
-   arrive with the tree features; until then the criterion is honoured by
-   focusing the marked window first. */
 const splitCriteria = (op, args) => {
   const match = op.match(/^\[con_mark=([a-z0-9_-]+)\]$/);
   if (!match) return { criteria: null, op, args };
@@ -169,8 +182,6 @@ export const runCommand = (wm, ctx, text) => {
   return results.join("; ");
 };
 
-/* The launcher catalogue. Every label is an i3 command that the parser above
-   accepts, so a visitor can also type it into `i3-msg` in the terminal. */
 export const commandList = (wm, ctx) => {
   const command = (label, aliases, text = label) => ({ label, aliases, run: () => runCommand(wm, ctx, text) });
   const list = [
@@ -200,6 +211,18 @@ export const commandList = (wm, ctx) => {
     command("bar mode toggle", "m hide bar show bar"),
     command("bar labels zh", "chinese labels"),
     command("bar labels en", "english labels"),
+    command("bar position top", "bar top"),
+    command("bar position bottom", "bar bottom"),
+    command("title_controls off", "pure i3 hide window buttons"),
+    command("title_controls on", "show window buttons"),
+    command("picom dim on", "compositor dim inactive windows"),
+    command("picom dim off", "compositor disable dim"),
+    command("focus_follows_mouse on", "hover focus"),
+    command("focus_follows_mouse off", "click focus"),
+    command("dunstctl set-paused toggle", "dnd do not disturb mute notifications"),
+    command("rofi", "window switcher alt tab windows"),
+    command("vim ~/.config/i3/config", "open i3 config edit dotfiles"),
+    command("workspace 8:dev", "extra dynamic workspace 8"),
     command("border none", "u borderless"),
     command("border pixel 1", "y thin border"),
     command("border normal", "n titlebar"),

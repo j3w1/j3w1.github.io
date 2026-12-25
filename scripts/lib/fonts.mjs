@@ -1,50 +1,44 @@
-/* The self-hosted font, generated rather than committed whole.
+/* Self-hosted subsetted fonts, generated rather than committed whole.
 
-   The workstation's font is Source Code Pro — "Source Code Pro for Powerline"
-   in the original Xresources — shipped here as the Nerd Fonts build
-   (SauceCodePro Nerd Font Mono), which is the same Adobe glyphs plus the
-   Powerline and icon glyphs the desktop draws with. The full patched TTF is
-   2.5 MB; the site uses a few hundred glyphs. So the TTF is downloaded into a
-   gitignored cache at a pinned release and checksum, cut into small WOFF2
-   faces, and the faces are committed. `npm run check` regenerates them in
-   memory and fails if the committed copies differ.
-
-   Four faces, so each is fetched only when its glyphs are needed:
-     text     — Latin, punctuation, arrows, box drawing and block elements
-     icons    — Powerline U+E0A0–E0B3 plus every private-use codepoint found in
-                the sources (a new icon cannot silently fall back to a box)
-     cjk      — every CJK character found in the sources (the bar's labels,
-                the name, conky's dates), cut from Noto Sans CJK SC
-     wordmark — the bold "j3w1-i3" on the wallpaper, six characters
-
-   Every face is served with ?v=<content hash>, written into site.css and the
-   preload links by this generator; the shared dated token never touches fonts. */
+   The renovated desktop uses Hack (Regular + Bold) with J3Icon SVGs for icons
+   and subsetted Noto Sans CJK SC for Chinese labels, dates, and cmatrix glyphs.
+   Untouched /admin/index.html keeps its SauceCodePro text preload, so
+   sauce-code-pro-text.woff2 is generated alongside. Source TTF/OTF binaries
+   are downloaded into gitignored .cache/fonts at pinned releases and SHA-256
+   checksums, cut into small WOFF2 faces, and committed; `npm run check`
+   regenerates them in memory and fails on drift. */
 
 import { createHash, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import subsetFont from "subset-font";
 
-const RELEASE = "v3.5.1";
+const HACK_RELEASE = "v3.003";
+const SCP_RELEASE = "v3.5.1";
+
 export const SOURCES = {
   regular: {
-    url: `https://raw.githubusercontent.com/ryanoasis/nerd-fonts/${RELEASE}/patched-fonts/SourceCodePro/SauceCodeProNerdFontMono-Regular.ttf`,
-    sha256: "cbfe6a91123b9d78a1b593cb2efa10a806a704490e3cea6b894078b86d67c0b1",
+    url: `https://raw.githubusercontent.com/source-foundry/Hack/${HACK_RELEASE}/build/ttf/Hack-Regular.ttf`,
+    sha256: "15f55cc0c85a2988d2b4b3a8cdb5d77fdfbaf319e1bb5309d725db9818fb7125",
   },
   bold: {
-    url: `https://raw.githubusercontent.com/ryanoasis/nerd-fonts/${RELEASE}/patched-fonts/SourceCodePro/SauceCodeProNerdFontMono-Bold.ttf`,
-    sha256: "fedd1dcdfc4228621075dc8a61190474aace7617aff61d1faca877d340a40ff6",
+    url: `https://raw.githubusercontent.com/source-foundry/Hack/${HACK_RELEASE}/build/ttf/Hack-Bold.ttf`,
+    sha256: "5bbf531eff7f8a0c2559c9a0656718e2828a012a9b1f60b5f54006d59a4de8d4",
   },
-  /* The i3status labels, the name, and conky's dates are Chinese; Source Code
-     Pro has no CJK, so the handful of characters the site uses come from Noto
-     Sans CJK SC at a pinned commit. */
   cjk: {
     url: "https://raw.githubusercontent.com/notofonts/noto-cjk/165c01b46ea533872e002e0785ff17e44f6d97d8/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
     sha256: "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
   },
+  /* Retained for untouched /admin/index.html preload compatibility. */
+  adminText: {
+    url: `https://raw.githubusercontent.com/ryanoasis/nerd-fonts/${SCP_RELEASE}/patched-fonts/SourceCodePro/SauceCodeProNerdFontMono-Regular.ttf`,
+    sha256: "cbfe6a91123b9d78a1b593cb2efa10a806a704490e3cea6b894078b86d67c0b1",
+  },
 };
 
-export const FAMILY = "SauceCodePro NFM";
+export const FAMILY = "Hack Nerd Font";
+export const ADMIN_FAMILY = "SauceCodePro NFM";
+export const CJK_FAMILY = "J3 CJK";
 export const FONT_DIR = "assets/fonts";
 const CSS_START = "/* @generated-fonts:start */";
 const CSS_END = "/* @generated-fonts:end */";
@@ -62,13 +56,7 @@ const TEXT_CODEPOINTS = [
   ...range(0x2580, 0x259f),
   ...range(0x25a0, 0x25ff),
 ];
-const POWERLINE_CODEPOINTS = range(0xe0a0, 0xe0b3);
-const WORDMARK_TEXT = "j3w1-i3";
 
-/* Metric-matched local fallbacks: the advance of Source Code Pro is 600/1000,
-   so scaling each fallback by 0.6 / its own advance makes every `ch` unit —
-   and therefore every ch-measured layout — identical before and after the
-   swap. Advances are the fonts' published values. */
 const FALLBACKS = [
   { name: "Cascadia Mono", advance: 1200 / 2048 },
   { name: "Consolas", advance: 1126 / 2048 },
@@ -78,20 +66,20 @@ const FALLBACKS = [
 
 const sha256 = (buffer) => createHash("sha256").update(buffer).digest("hex");
 
-/* Scans the shipped sources for private-use codepoints — the Nerd glyphs the
-   bar, the file manager and the wiki draw with — in every form they appear:
-   HTML entities, JavaScript escapes, and raw characters. */
+/* Scans shipped sources (Vue app, static pages, site data, dotfiles) for every
+   CJK and Katakana character needed so Noto Sans CJK SC covers all labels,
+   names, conky dates, and cmatrix glyphs without shipping the whole OTF. */
 export const collectIconCodepoints = async (repoRoot) => {
   const files = [
     "index.html", "wiki/index.html", "404.html", "admin/index.html",
-    "assets/css/site.css", "assets/css/desktop.css",
+    "assets/css/site.css", "content/site.json",
   ];
   const walk = async (dir) => {
     const found = [];
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
       const next = path.join(dir, entry.name);
       if (entry.isDirectory()) found.push(...await walk(next));
-      else if (/\.(js|mjs|css|html|txt|conf|md)$/.test(entry.name)) found.push(next);
+      else if (/\.(vue|js|mjs|css|html|json|txt|conf|md)$/.test(entry.name)) found.push(next);
     }
     return found;
   };
@@ -102,19 +90,21 @@ export const collectIconCodepoints = async (repoRoot) => {
       scanned.add(path.join(repoRoot, relative));
     } catch { /* optional page */ }
   }
-  for (const dir of ["assets/js", "assets/data", "admin"]) {
+  for (const dir of ["src", "assets/data", "admin"]) {
     try {
       for (const file of await walk(path.join(repoRoot, dir))) {
         if (!file.includes("blob-client")) scanned.add(file);
       }
     } catch { /* optional directory */ }
   }
-  const codepoints = new Set(POWERLINE_CODEPOINTS);
   const cjk = new Set();
-  const pua = (value) => (value >= 0xe000 && value <= 0xf8ff) || (value >= 0xf0000 && value <= 0xffffd);
-  const han = (value) => (value >= 0x3000 && value <= 0x30ff) || (value >= 0x4e00 && value <= 0x9fff) || (value >= 0xff00 && value <= 0xffef);
+  const han = (value) =>
+    (value >= 0x2e80 && value <= 0x2fdf) ||
+    (value >= 0x3000 && value <= 0x30ff) ||
+    (value >= 0x3400 && value <= 0x9fff) ||
+    (value >= 0xf900 && value <= 0xfaff) ||
+    (value >= 0xff00 && value <= 0xffef);
   const collect = (value) => {
-    if (pua(value)) codepoints.add(value);
     if (han(value)) cjk.add(value);
   };
   for (const file of scanned) {
@@ -128,7 +118,11 @@ export const collectIconCodepoints = async (repoRoot) => {
   for (let day = 0; day < 366; day += 1) {
     for (const char of zh.format(new Date(Date.UTC(2024, 0, 1 + day)))) collect(char.codePointAt(0));
   }
-  return { icons: [...codepoints].sort((a, b) => a - b), cjk: [...cjk].sort((a, b) => a - b) };
+  /* Calendar & i3bar Chinese labels (days, months, status units). */
+  for (const char of "年月日时分秒号星期一二三四五六日局域网处理器内存储器电池分辨率运行堆时区语言申杰") {
+    collect(char.codePointAt(0));
+  }
+  return { icons: [], cjk: [...cjk].sort((a, b) => a - b) };
 };
 
 const DEFAULT_MAX_ATTEMPTS = 4;
@@ -253,9 +247,6 @@ export const ensureSource = async (repoRoot, key, { sources = SOURCES, ...option
   return buffer;
 };
 
-/* Reads the vertical metrics and the monospace advance straight from the
-   sfnt tables: unitsPerEm from head, ascender/descender/lineGap from hhea, and
-   the modal advance from hmtx (every glyph in a mono font shares it). */
 export const readMetrics = (buffer) => {
   const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
   const tables = new Map();
@@ -288,26 +279,25 @@ const subset = (source, codepoints, options = {}) =>
 
 const percent = (value) => `${(value * 100).toFixed(3).replace(/\.?0+$/, "")}%`;
 
-const fontFaceCss = ({ family, file, token, weight, unicodeRange }) => [
+const fontFaceCss = ({ family, file, token, weight, sizeAdjust, unicodeRange }) => [
   "@font-face {",
   `  font-family: "${family}";`,
   `  src: url("../fonts/${file}?v=${token}") format("woff2");`,
   "  font-style: normal;",
   `  font-weight: ${weight};`,
   "  font-display: swap;",
+  ...(sizeAdjust ? [`  size-adjust: ${sizeAdjust};`] : []),
   ...(unicodeRange ? [`  unicode-range: ${unicodeRange};`] : []),
   "}",
 ].join("\n");
 
-const fallbackCss = (metrics) => {
+const fallbackCss = (family, metrics) => {
   const em = metrics.unitsPerEm;
   return FALLBACKS.map(({ name, advance }) => {
-    /* size-adjust scales every metric, the overrides included, so the
-       overrides are pre-divided to land on Source Code Pro's own values. */
     const size = (metrics.advance / em) / advance;
     return [
       "@font-face {",
-      `  font-family: "${FAMILY} fallback ${name}";`,
+      `  font-family: "${family} fallback ${name}";`,
       `  src: local("${name}");`,
       `  size-adjust: ${percent(size)};`,
       `  ascent-override: ${percent(metrics.ascender / em / size)};`,
@@ -318,19 +308,27 @@ const fallbackCss = (metrics) => {
   }).join("\n\n");
 };
 
-/* Builds every face in memory. Returns { files: Map<relativePath, Buffer>,
-   css: string, tokens: { text, icons, wordmark }, report }. */
 export const buildFonts = async (repoRoot) => {
-  const regular = await ensureSource(repoRoot, "regular");
-  const bold = await ensureSource(repoRoot, "bold");
+  const hackRegular = await ensureSource(repoRoot, "regular");
+  const hackBold = await ensureSource(repoRoot, "bold");
   const cjkSource = await ensureSource(repoRoot, "cjk");
-  const { icons, cjk } = await collectIconCodepoints(repoRoot);
+  const adminRegular = await ensureSource(repoRoot, "adminText");
+  const { cjk } = await collectIconCodepoints(repoRoot);
 
   const faces = [
-    { name: "text", source: regular, codepoints: TEXT_CODEPOINTS, weight: 400 },
-    { name: "icons", source: regular, codepoints: icons, weight: 400, unicodeRange: "U+E000-F8FF, U+F0000-FFFFD" },
-    { name: "cjk", file: "noto-sans-cjk-sc.woff2", source: cjkSource, codepoints: cjk, weight: 400, unicodeRange: "U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF" },
-    { name: "wordmark", source: bold, codepoints: [...new Set([...WORDMARK_TEXT].map((c) => c.codePointAt(0)))], weight: 700 },
+    { name: "regular", family: FAMILY, file: "hack-regular.woff2", source: hackRegular, codepoints: TEXT_CODEPOINTS, weight: 400 },
+    { name: "bold", family: FAMILY, file: "hack-bold.woff2", source: hackBold, codepoints: TEXT_CODEPOINTS, weight: 700 },
+    {
+      name: "cjk",
+      family: CJK_FAMILY,
+      file: "noto-sans-cjk-sc.woff2",
+      source: cjkSource,
+      codepoints: cjk,
+      weight: "400 900",
+      sizeAdjust: "110%",
+      unicodeRange: "U+2E80-2FDF, U+3000-30FF, U+3400-9FFF, U+F900-FAFF, U+FF00-FFEF",
+    },
+    { name: "adminText", family: ADMIN_FAMILY, file: "sauce-code-pro-text.woff2", source: adminRegular, codepoints: TEXT_CODEPOINTS, weight: 400 },
   ];
 
   const files = new Map();
@@ -339,28 +337,36 @@ export const buildFonts = async (repoRoot) => {
   const cssFaces = [];
   for (const face of faces) {
     const woff2 = await subset(face.source, face.codepoints);
-    const file = face.file ?? `sauce-code-pro-${face.name}.woff2`;
     const token = sha256(woff2).slice(0, 8);
-    files.set(`${FONT_DIR}/${file}`, woff2);
+    files.set(`${FONT_DIR}/${face.file}`, woff2);
     tokens[face.name] = token;
-    report.push(`${file} ${woff2.length} bytes, ${face.codepoints.length} codepoints`);
-    cssFaces.push(fontFaceCss({ family: FAMILY, file, token, weight: face.weight, unicodeRange: face.unicodeRange }));
+    report.push(`${face.file} ${woff2.length} bytes, ${face.codepoints.length} codepoints`);
+    cssFaces.push(fontFaceCss({
+      family: face.family,
+      file: face.file,
+      token,
+      weight: face.weight,
+      sizeAdjust: face.sizeAdjust,
+      unicodeRange: face.unicodeRange,
+    }));
   }
 
-  const metrics = readMetrics(regular);
+  const hackMetrics = readMetrics(hackRegular);
+  const adminMetrics = readMetrics(adminRegular);
   const css = [
     CSS_START,
-    `/* Generated by scripts/generate.mjs from SauceCodePro Nerd Font Mono ${RELEASE}. Do not edit. */`,
+    `/* Generated by scripts/generate.mjs from Hack ${HACK_RELEASE}, Noto Sans CJK SC, and SauceCodePro ${SCP_RELEASE}. Do not edit. */`,
     ...cssFaces,
     "",
-    fallbackCss(metrics),
+    fallbackCss(FAMILY, hackMetrics),
+    "",
+    fallbackCss(ADMIN_FAMILY, adminMetrics),
     CSS_END,
   ].join("\n\n").replace(/\n\n\n+/g, "\n\n");
 
   const manifest = JSON.stringify({
-    source: `SauceCodePro Nerd Font Mono ${RELEASE}`,
+    source: `Hack ${HACK_RELEASE} + Noto Sans CJK SC + SauceCodePro ${SCP_RELEASE}`,
     faces: Object.fromEntries([...files].map(([file, buffer]) => [path.basename(file), { bytes: buffer.length, sha256: sha256(buffer) }])),
-    icons: icons.map((value) => `U+${value.toString(16).toUpperCase().padStart(4, "0")}`),
     cjk: String.fromCodePoint(...cjk),
   }, null, 2) + "\n";
   files.set(`${FONT_DIR}/manifest.json`, Buffer.from(manifest));
@@ -368,9 +374,8 @@ export const buildFonts = async (repoRoot) => {
   return { files, css, tokens, report: report.join("; ") };
 };
 
-/* The places the generated output lands: the marked block in site.css, the
-   preload links in the three pages that carry one, and the font files. */
-const PRELOAD_PAGES = ["index.html", "wiki/index.html", "admin/index.html"];
+const HACK_PRELOAD_PAGES = ["index.html", "wiki/index.html"];
+const ADMIN_PRELOAD_PAGES = ["admin/index.html"];
 
 export const applyFonts = async (repoRoot, { files, css, tokens }, { check = false } = {}) => {
   const stale = [];
@@ -396,19 +401,26 @@ export const applyFonts = async (repoRoot, { files, css, tokens }, { check = fal
   const nextCss = siteCss.slice(0, start) + css + siteCss.slice(end + CSS_END.length);
   await write("assets/css/site.css", nextCss);
 
-  const preload = `/assets/fonts/sauce-code-pro-text.woff2?v=${tokens.text}`;
-  for (const page of PRELOAD_PAGES) {
+  const hackPreload = `/assets/fonts/hack-regular.woff2?v=${tokens.regular}`;
+  for (const page of HACK_PRELOAD_PAGES) {
     let html;
     try { html = (await fs.readFile(path.join(repoRoot, page), "utf8")).replaceAll("\r\n", "\n"); } catch { continue; }
-    const next = html.replace(/\/assets\/fonts\/sauce-code-pro-text\.woff2\?v=[0-9a-f]+/g, preload);
+    const next = html.replace(/\/assets\/fonts\/(?:hack-regular|sauce-code-pro-text)\.woff2\?v=[0-9a-f]+/g, hackPreload);
     await write(page, next);
   }
 
-  /* Anything else under assets/fonts that this generator did not produce —
-     the old 2.4 MB TTF above all — must not linger. */
+  const adminPreload = `/assets/fonts/sauce-code-pro-text.woff2?v=${tokens.adminText}`;
+  for (const page of ADMIN_PRELOAD_PAGES) {
+    let html;
+    try { html = (await fs.readFile(path.join(repoRoot, page), "utf8")).replaceAll("\r\n", "\n"); } catch { continue; }
+    const next = html.replace(/\/assets\/fonts\/sauce-code-pro-text\.woff2\?v=[0-9a-f]+/g, adminPreload);
+    await write(page, next);
+  }
+
   const keep = new Set([...files.keys()].map((file) => path.basename(file)));
   keep.add("OFL.txt");
   keep.add("OFL-NotoSansCJK.txt");
+  keep.add("LICENSE-Hack.txt");
   for (const entry of await fs.readdir(path.join(repoRoot, FONT_DIR))) {
     if (keep.has(entry)) continue;
     stale.push(`${FONT_DIR}/${entry} (unexpected)`);

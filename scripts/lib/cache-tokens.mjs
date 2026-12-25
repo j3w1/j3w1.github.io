@@ -1,25 +1,16 @@
-/* The site's cache-busting scheme, in one place.
+/* The site's cache-busting scheme for unhashed pass-through static assets.
 
-   Every asset that ships as part of the public shell — the stylesheets and
-   every module under assets/js/ — shares ONE dated ?v= token that is bumped
-   as a unit: pinning only boot.js would let a stale cached layout.js load
-   against a fresh tree.js. A few files are versioned on their own and only
-   re-published when they change: content-renderer.js, photo-viewer.js, and
-   everything under admin/. Fonts are content-hashed by scripts/generate.mjs
-   and never touched here.
-
-   The page generator carries the stylesheet's token too, so the prerendered
-   entry pages are busted with the shell; after a bump, `npm run generate`
-   rewrites them and the service must be redeployed before the next browser
-   publish. */
+   Vite hashes the compiled desktop JS/CSS bundles in dist/assets/. The static
+   pass-through pages (entry pages, wiki, 404, static fallback in index.html)
+   and untouched /admin/ still load /assets/css/site.css via one shared dated
+   ?v= token. content-renderer.js, photo-viewer.js, and everything under admin/
+   carry independent tokens; fonts are content-hashed by scripts/generate.mjs. */
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
 export const TOKEN_PATTERN = /([A-Za-z0-9_./-]+)\?v=([A-Za-z0-9]+)/g;
 
-/* Pages and sources, beyond the scripts under assets/js, that reference a
-   shared-token asset. */
 export const VERSIONED_FILES = [
   "index.html",
   "wiki/index.html",
@@ -32,18 +23,7 @@ const INDEPENDENT = /(?:^|\/)(?:content-renderer\.js|photo-viewer\.js)$|(?:^|\/)
 
 export const isSharedTarget = (target) => !INDEPENDENT.test(target);
 
-const walk = async (directory) => {
-  const result = [];
-  for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
-    const next = path.join(directory, entry.name);
-    if (entry.isDirectory()) result.push(...await walk(next));
-    else if (entry.name.endsWith(".js")) result.push(next);
-  }
-  return result;
-};
-
 export const versionedFiles = async (repoRoot) => {
-  const scripts = await walk(path.join(repoRoot, "assets", "js"));
   const listed = [];
   for (const relative of VERSIONED_FILES) {
     const absolute = path.join(repoRoot, relative);
@@ -54,7 +34,7 @@ export const versionedFiles = async (repoRoot) => {
       /* A listed page can be absent in a partial checkout; that is not an error. */
     }
   }
-  return [...listed, ...scripts].map((absolute) => path.relative(repoRoot, absolute).replaceAll("\\", "/"));
+  return listed.map((absolute) => path.relative(repoRoot, absolute).replaceAll("\\", "/"));
 };
 
 /* Returns { shared: Map<token, [file:target]>, independent: Map<token, [file:target]> }. */

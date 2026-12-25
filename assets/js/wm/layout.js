@@ -2,7 +2,7 @@
    rect, returns where everything goes. No DOM, no measurement, no side effects
    beyond caching each node's rect for hit-testing. */
 
-import { clamp, isTabular, representativeLeaf } from "./tree.js?v=20261225";
+import { clamp, isTabular, representativeLeaf } from "./tree.js";
 
 export const GEOMETRY = Object.freeze({
   tabHeight: 23,

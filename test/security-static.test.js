@@ -19,8 +19,23 @@ test("browser bundles, configuration, and deployment examples contain no credent
   const candidates = [
     ...await filesUnder(path.join(repoRoot, "admin")),
     ...await filesUnder(path.join(repoRoot, "assets", "js")),
+    ...await filesUnder(path.join(repoRoot, "src")),
     path.join(repoRoot, "services", "j3w1ctl-auth", ".env.example"),
   ];
+  const distAssetsDir = path.join(repoRoot, "dist", "assets");
+  let distExists = true;
+  try {
+    await fs.access(distAssetsDir);
+  } catch {
+    distExists = false;
+  }
+  if (distExists) {
+    for (const file of await filesUnder(distAssetsDir)) {
+      if (file.endsWith(".js")) candidates.push(file);
+    }
+  } else if (process.env.CI) {
+    assert.fail("dist/assets/ is missing in CI — npm run build must run before npm test");
+  }
   const forbidden = [
     /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=\r\n]{80,}\r?\n-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
     /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/,
@@ -77,11 +92,11 @@ test("Vercel Fastify entrypoint starts the server at module load", async () => {
   assert.doesNotMatch(source, /process\.argv|isDirectEntrypoint/);
 });
 
-test("direct and i3bar launchers use the same CMS bundle cache key", async () => {
+test("direct and desktop launchers use the same CMS bundle cache key", async () => {
   const adminIndex = await fs.readFile(path.join(repoRoot, "admin", "index.html"), "utf8");
-  const publicSite = await fs.readFile(path.join(repoRoot, "assets", "js", "site.js"), "utf8");
+  const ctlSource = await fs.readFile(path.join(repoRoot, "src", "apps", "Ctl.vue"), "utf8");
   const adminVersion = adminIndex.match(/\/admin\/j3w1ctl\.js\?v=([A-Za-z0-9.-]+)/)?.[1];
-  const publicVersion = publicSite.match(/\/admin\/j3w1ctl\.js\?v=([A-Za-z0-9.-]+)/)?.[1];
+  const publicVersion = ctlSource.match(/\/admin\/j3w1ctl\.js\?v=([A-Za-z0-9.-]+)/)?.[1];
   assert.ok(adminVersion);
   assert.equal(publicVersion, adminVersion);
 });
@@ -130,13 +145,11 @@ test("CMS integration locks mutations, uses semantic editor sizing, and uploads 
   assert.match(css, /\.ctl-textarea-summary \{ min-height: 66px; \}/);
 });
 
-test("public photo viewer close is route-neutral, backdrop-scoped, and focus-restoring", async () => {
-  const source = await fs.readFile(path.join(repoRoot, "assets", "js", "public-content.js"), "utf8");
-  const closeBlock = source.match(/const closePhoto = \(\) => \{[\s\S]*?\n\};/)?.[0] ?? "";
-  assert.match(closeBlock, /closePhotoViewer\(dialog, returnFocus\)/);
-  assert.doesNotMatch(closeBlock, /history\.|location\.|hashchange/i);
-  assert.match(source, /openPhoto\(target, image, button\)/);
-  assert.match(source, /isPhotoViewerBackdropClick\(event\)/);
+test("public photo viewer close is route-neutral", async () => {
+  const source = await fs.readFile(path.join(repoRoot, "src", "App.vue"), "utf8");
+  const lightbox = source.match(/<J3Lightbox[\s\S]*?\/>/)?.[0] ?? "";
+  assert.match(lightbox, /@update:open="\$event \|\| \(ui\.photo = -1\)"/);
+  assert.doesNotMatch(lightbox, /history\.|location\.|hashchange/i);
 });
 
 test("project table keeps its number column fixed while remaining columns absorb width", async () => {

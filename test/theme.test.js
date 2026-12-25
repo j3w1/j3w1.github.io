@@ -27,9 +27,9 @@ const read = (...parts) => fs.readFile(path.join(repoRoot, ...parts));
 
 /* The pin. Bumping the theme means changing these four values together with
    theme.lock.json and the vendored export, then reviewing the diff below. */
-const EXPECTED_VERSION = "5.0.0";
-const EXPECTED_REF = "v5.0.0";
-const EXPECTED_REVISION = "5b5c91cc4a06406829b42690b8e9cb3ff86d3b97";
+const EXPECTED_VERSION = "5.1.0";
+const EXPECTED_REF = "v5.1.0";
+const EXPECTED_REVISION = "d418de493a5b437a1d9bf6a5f944916b4f1164c7";
 const EXPECTED_DIGEST = "sha256-XmYaGcCdlop8WdlEpWYwXkNRXw6SocUToOnnYwPSWic=";
 
 const declarations = (css) => new Map(
@@ -37,7 +37,7 @@ const declarations = (css) => new Map(
     .map((match) => [match[1], match[2]]),
 );
 
-test("theme.lock.json pins the approved 5.0.0 CSS-variable integration", async () => {
+test("theme.lock.json pins the approved 5.1.0 CSS-variable integration", async () => {
   const lock = JSON.parse(await read(THEME_LOCK_FILE));
   assert.doesNotThrow(() => validateThemeLock(lock));
   assert.equal(lock.version, EXPECTED_VERSION);
@@ -149,7 +149,7 @@ test("no colour literal survives outside the generated theme block", async () =>
   const authored = siteCss.slice(siteCss.indexOf(THEME_END) + THEME_END.length);
   const sheets = [
     ["assets/css/site.css", authored],
-    ["assets/css/desktop.css", (await read("assets", "css", "desktop.css")).toString("utf8")],
+    ["src/style.css", (await read("src", "style.css")).toString("utf8")],
     ["admin/j3w1ctl.css", (await read("admin", "j3w1ctl.css")).toString("utf8")],
   ];
   for (const [name, css] of sheets) {
@@ -204,11 +204,11 @@ test("the updater dereferences annotated tags to commits", async () => {
     });
   };
   assert.equal(
-    await resolveThemeRevision("v5.0.0", { fetchImpl }),
+    await resolveThemeRevision("v5.1.0", { fetchImpl }),
     EXPECTED_REVISION,
   );
   assert.equal(requested.length, 2);
-  assert.match(requested[0], /\/git\/ref\/tags\/v5\.0\.0$/);
+  assert.match(requested[0], /\/git\/ref\/tags\/v5\.1\.0$/);
   assert.match(requested[1], new RegExp("/git/tags/" + tagObject + "$"));
 });
 

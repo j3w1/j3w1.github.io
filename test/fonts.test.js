@@ -273,7 +273,7 @@ test("ensureSource attaches an AbortSignal only when timeoutMs is positive", asy
 });
 
 test("pinned font sources use HTTPS with SHA-256 checksums and CI caches .cache/fonts", async () => {
-  for (const key of ["regular", "bold", "cjk"]) {
+  for (const key of ["regular", "bold", "cjk", "adminText"]) {
     assert.ok(Object.hasOwn(SOURCES, key), `missing font source ${key}`);
     assert.match(SOURCES[key].url, /^https:\/\//);
     assert.match(SOURCES[key].sha256, /^[0-9a-f]{64}$/);

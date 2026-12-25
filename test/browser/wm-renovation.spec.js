@@ -1,0 +1,395 @@
+/* End-to-end Playwright coverage for the Vue 3.5 + @j3w1/ui 5.1.0 Arch Linux
+   i3-wm desktop renovation: all 18 new features, OS-authentic text selection,
+   J3ScrollArea scrollbars, 6:elsewhere terminal selection/copy, J3FileBrowser
+   New tab active-tab sync, and desktop/phone layout invariants. */
+
+import { expect, test } from "@playwright/test";
+import { startSiteFixture } from "../browser-fixture-server.mjs";
+
+let fixture;
+
+test.beforeAll(async () => {
+  fixture = await startSiteFixture();
+});
+
+test.afterAll(async () => {
+  await fixture?.close();
+});
+
+const open = async (page, path = "/#home") => {
+  await page.goto(`${fixture.frontendOrigin}${path}`);
+  await page.waitForFunction(() => document.documentElement.classList.contains("wm-active"));
+};
+
+const runLauncher = async (page, command) => {
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && (active.matches("input, textarea, select") || active.isContentEditable)) {
+      active.blur();
+    }
+  });
+  await page.locator("body").press("/");
+  await expect(page.locator("#command-launcher")).toBeVisible();
+  await page.locator("#command-input").fill(command);
+  await page.locator("#command-input").press("Enter");
+};
+
+const runShell = async (page, command, windowId = "home-terminal") => {
+  const input = page.locator(`[data-wm-window="${windowId}"] .shell-input`);
+  await input.click();
+  await input.fill(command);
+  await input.press("Enter");
+};
+
+test("titlebar controls stay flush with 0px overhang, toggle via title_controls, and expose right-click context menu", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  /* Flush 0px titlebar button overhang check */
+  const overhang = await page.evaluate(() => {
+    const title = document.querySelector('[data-wm-window="home-terminal"] .wm-title');
+    const tb = title.getBoundingClientRect();
+    return [...title.querySelectorAll(".wm-mark")].map((btn) => {
+      const r = btn.getBoundingClientRect();
+      return {
+        top: Math.max(0, tb.top - r.top),
+        bottom: Math.max(0, r.bottom - tb.bottom),
+        right: Math.max(0, r.right - tb.right),
+      };
+    });
+  });
+  expect(overhang.length).toBe(3);
+  for (const m of overhang) {
+    expect(m.top).toBeLessThanOrEqual(0.5);
+    expect(m.bottom).toBeLessThanOrEqual(0.5);
+    expect(m.right).toBeLessThanOrEqual(0.5);
+  }
+
+  /* title_controls off / on */
+  await runLauncher(page, "title_controls off");
+  await expect(page.locator('[data-wm-window="home-terminal"] .wm-marks')).toHaveCount(0);
+  await runLauncher(page, "title_controls on");
+  await expect(page.locator('[data-wm-window="home-terminal"] .wm-marks')).toHaveCount(1);
+
+  /* Right-click titlebar context menu */
+  await page.locator('[data-wm-window="home-terminal"] .wm-title').click({ button: "right" });
+  const ctx = page.locator(".wm-ctx");
+  await expect(ctx).toBeVisible();
+  await ctx.getByRole("menuitem", { name: "Tabbed" }).click();
+  await expect(page.locator('[data-wm-layer="home"] .wm-tabbar')).toBeVisible();
+  await expect(ctx).toBeHidden();
+});
+
+test("scratchpad pill popover, dynamic workspaces 8-10, rename workspace, and picom/bar/focus_follows_mouse commands work", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  /* Send window to scratchpad -> [scratch: 1] pill + popover restore */
+  await page.locator('[data-wm-window="home-terminal"]').focus();
+  await page.keyboard.press("Shift+_");
+  const scratchBtn = page.getByRole("button", { name: "Scratchpad windows" });
+  await expect(scratchBtn).toBeVisible();
+  await expect(scratchBtn).toContainText("scratch: 1");
+  await scratchBtn.click();
+  await expect(page.locator(".wm-scratch-pop")).toBeVisible();
+  await page.locator(".wm-scratch-pop .wm-pop-list button").first().click();
+  await expect(page.locator('[data-wm-window="home-terminal"]')).toBeVisible();
+
+  /* Dynamic workspace 8 + rename workspace */
+  await page.locator("body").press("8");
+  await expect(page.locator('[data-workspace-link="ws8"]')).toBeVisible();
+  await runLauncher(page, "rename workspace to lab");
+  await expect(page.locator('[data-workspace-link="ws8"]')).toContainText("8:lab");
+
+  /* Switch back to 1:home and verify picom dim, bar position bottom, focus_follows_mouse */
+  await page.locator("body").press("1");
+  await runLauncher(page, "picom dim on");
+  await expect(page.locator(".wm")).toHaveAttribute("data-dim", "true");
+  await runLauncher(page, "bar position bottom");
+  await expect(page.locator(".wm")).toHaveAttribute("data-bar-pos", "bottom");
+  await runLauncher(page, "bar position top");
+  await expect(page.locator(".wm")).toHaveAttribute("data-bar-pos", "top");
+  await runLauncher(page, "focus_follows_mouse on");
+  await expect(page.locator("#dunst")).toContainText("focus_follows_mouse on");
+});
+
+test("drag-to-tile threshold ignores short jitters, drag-to-tile splits/tabs, and drop-on-workspace moves windows", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  const term = page.locator('[data-wm-window="home-terminal"]');
+  const title = term.locator(".wm-title");
+  const tb = await title.boundingBox();
+
+  /* Short 8px jitter (< 18px threshold) must NOT detach tiled window into floating */
+  await page.mouse.move(tb.x + 40, tb.y + tb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(tb.x + 48, tb.y + tb.height / 2, { steps: 3 });
+  await page.mouse.up();
+  await expect(term).not.toHaveClass(/is-floating/);
+
+  /* Drag home-terminal titlebar onto center of home-files to tab them */
+  const files = page.locator('[data-wm-window="home-files"]');
+  const fb = await files.boundingBox();
+  await page.mouse.move(tb.x + 40, tb.y + tb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(fb.x + fb.width * 0.5, fb.y + fb.height * 0.5, { steps: 8 });
+  await expect(page.locator('.wm-drop[data-zone="center"]')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('[data-wm-layer="home"] .wm-tabbar')).toBeVisible();
+
+  /* Restore default, spawn neofetch, and drop its titlebar onto workspace 2 pill */
+  await page.locator("body").press("Shift+R");
+  await runLauncher(page, "exec neofetch");
+  const nf = page.locator('[data-wm-window^="neofetch-"]');
+  await expect(nf).toBeVisible();
+  const ntb = await nf.locator(".wm-title").boundingBox();
+  const ws2 = await page.locator('[data-workspace-link="writing"]').boundingBox();
+  await page.mouse.move(ntb.x + 30, ntb.y + ntb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ws2.x + ws2.width / 2, ws2.y + ws2.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(nf).toBeHidden();
+  await page.locator("body").press("2");
+  await expect(nf).toBeVisible();
+});
+
+test("live ~/.config/i3/config Vim edit + Shift+C reload applies new gaps; interactive Vim search/navigation works", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  await runShell(page, "vim ~/.config/i3/config");
+  const vimWin = page.locator('[data-wm-window^="vim-"]');
+  await expect(vimWin).toBeVisible();
+
+  /* Navigate with j/k/G/gg and search with /gaps */
+  const vimBox = vimWin.locator(".wm-vim");
+  await vimBox.focus();
+  await page.keyboard.press("j");
+  await page.keyboard.press("G");
+  await page.keyboard.press("g");
+  await page.keyboard.press("g");
+  await page.keyboard.press("/");
+  const searchInput = vimWin.locator(".wm-mode--cmd input");
+  await searchInput.fill("gaps");
+  await searchInput.press("Enter");
+  await expect(vimWin.locator(".wm-hl").first()).toBeVisible();
+
+  /* Enter INSERT mode, change gaps inner 14 -> gaps inner 28, Esc, :w, then Shift+C */
+  await vimBox.focus();
+  await page.keyboard.press("i");
+  const editor = vimWin.locator(".wm-vim-edit");
+  await expect(editor).toBeVisible();
+  const text = await editor.inputValue();
+  await editor.fill(text.replace("gaps inner 14", "gaps inner 28"));
+  await editor.press("Escape");
+  await vimBox.focus();
+  await page.keyboard.press(":");
+  const cmdInput = vimWin.locator(".wm-mode--cmd input");
+  await cmdInput.fill("w");
+  await cmdInput.press("Enter");
+  await expect(vimWin).toContainText("written");
+
+  /* Reload config via Shift+C */
+  await page.locator('[data-wm-window="home-files"]').focus();
+  await page.keyboard.press("Shift+C");
+  const innerGap = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--gaps-inner").trim());
+  expect(innerGap).toBe("28px");
+});
+
+test("Arch zsh pipes, pacman -Q, journalctl, systemctl status, sudo, htop F-keys, ranger, rofi, dunst bell, and calendar popover work", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  const term = page.locator('[data-wm-window="home-terminal"]');
+  await runShell(page, "ls | grep projects");
+  await expect(term).toContainText("projects/");
+  await runShell(page, "pacman -Q | grep i3");
+  await expect(term).toContainText("i3-wm");
+  await runShell(page, "pacman -Q | head -n 3 | wc -l");
+  await expect(term).toContainText("3");
+  await runShell(page, "systemctl status");
+  await expect(term).toContainText("archlinux");
+  await runShell(page, "sudo pacman -Syu");
+  await expect(term).toContainText("incident");
+
+  /* Interactive htop F4 filter / F5 tree / F6 sort */
+  await runLauncher(page, "exec htop");
+  const htop = page.locator('[data-wm-window^="htop-"]');
+  await expect(htop).toBeVisible();
+  await htop.getByRole("button", { name: /F4 Filter/i }).click();
+  await expect(htop.locator(".wm-htop-filter input")).toBeVisible();
+  await htop.locator(".wm-htop-filter input").fill("home");
+  await htop.getByRole("button", { name: /F5 Tree/i }).click();
+  await htop.getByRole("button", { name: /F6 Sort/i }).click();
+  await htop.focus();
+  await page.keyboard.press("q");
+  await expect(htop).toHaveCount(0);
+
+  /* 3-column ranger TUI */
+  await runLauncher(page, "exec ranger");
+  const ranger = page.locator('[data-wm-window^="ranger-"]');
+  await expect(ranger).toBeVisible();
+  await expect(ranger.locator(".wm-ranger-col")).toHaveCount(3);
+  await ranger.locator(".wm-ranger").focus();
+  await page.keyboard.press("j");
+  await page.keyboard.press("q");
+  await expect(ranger).toHaveCount(0);
+
+  /* Alt+Tab rofi window switcher */
+  await page.locator('[data-wm-window="home-terminal"]').focus();
+  await page.keyboard.press("Alt+Tab");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  /* Dunst bell popover + DND toggle + Ctrl+` history pop */
+  await runShell(page, "notify-send bell-history-item");
+  await page.getByRole("button", { name: "Notifications" }).click();
+  await expect(page.locator(".wm-dunst-pop")).toBeVisible();
+  await expect(page.locator(".wm-dunst-pop")).toContainText("bell-history-item");
+  await page.locator(".wm-dunst-pop").getByRole("button", { name: "DND" }).click();
+  await expect(page.locator(".wm-dunst-pop")).toContainText("(paused)");
+  await page.locator(".wm-dunst-pop").getByRole("button", { name: "Resume" }).click();
+  await page.keyboard.press("Escape");
+
+  /* Clickable clock calendar popover */
+  await page.getByRole("button", { name: "Your local time and calendar" }).click();
+  const cal = page.locator(".wm-cal");
+  await expect(cal).toBeVisible();
+  await expect(cal.locator(".wm-cal-day.is-today")).toHaveCount(1);
+  const initialMonth = await cal.locator(".wm-cal-head b").textContent();
+  await cal.getByRole("button", { name: "Next month" }).click();
+  await expect(cal.locator(".wm-cal-head b")).not.toHaveText(initialMonth);
+  await page.keyboard.press("Escape");
+});
+
+test("OS-authentic user-select, J3ScrollArea-only scrolling, and 6:elsewhere terminal selection + non-obscuring J3CopyButton", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  /* OS-authentic selection check: chrome non-selectable, terminal selectable */
+  const selectionRules = await page.evaluate(() => ({
+    bar: getComputedStyle(document.querySelector(".wm-bar")).userSelect,
+    title: getComputedStyle(document.querySelector('[data-wm-window="home-terminal"] .wm-title')).userSelect,
+    term: getComputedStyle(document.querySelector('[data-wm-window="home-terminal"] .wm-term')).userSelect,
+  }));
+  expect(selectionRules.bar).toBe("none");
+  expect(selectionRules.title).toBe("none");
+  expect(selectionRules.term).toBe("text");
+
+  /* Zero raw non-kit scrollable containers inside .wm */
+  const rawScrollers = await page.evaluate(() =>
+    [...document.querySelectorAll(".wm *")]
+      .filter((el) => {
+        if (el.classList.contains("j3-scroll-area-viewport") || el.closest(".j3-scroll-area-viewport") === el) return false;
+        const cs = getComputedStyle(el);
+        return (cs.overflowY === "auto" || cs.overflowY === "scroll") && !el.matches("input, textarea");
+      })
+      .map((el) => el.className),
+  );
+  expect(rawScrollers).toEqual([]);
+
+  /* 6:elsewhere interactive terminal + text selection + compact non-obscuring J3CopyButton */
+  await page.locator("body").press("6");
+  await expect(page).toHaveURL(/#elsewhere$/);
+  const elsewhere = page.locator('[data-wm-window="elsewhere-links"]');
+  await expect(elsewhere).toBeVisible();
+  await expect(elsewhere).toContainText("github");
+  await runShell(page, "echo elsewhere-copy-check", "elsewhere-links");
+  await expect(elsewhere).toContainText("elsewhere-copy-check");
+
+  /* Select text inside 6:elsewhere terminal and verify compact J3CopyButton appears without covering terminal */
+  await page.evaluate(() => {
+    const win = document.querySelector('[data-wm-window="elsewhere-links"] .wm-term');
+    const walker = document.createTreeWalker(win, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.textContent?.includes("elsewhere-copy-check")) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.dispatchEvent(new Event("selectionchange"));
+        break;
+      }
+    }
+  });
+  const copyBtn = elsewhere.locator(".wm-term-copy");
+  await expect(copyBtn).toBeVisible();
+  const termBox = await elsewhere.locator(".wm-term").boundingBox();
+  const copyBox = await copyBtn.boundingBox();
+  expect(copyBox.width).toBeLessThan(termBox.width * 0.4);
+  expect(copyBox.height).toBeLessThan(48);
+});
+
+test("J3FileBrowser New tab + location switch keeps active tab synced and preserves Tab 1 directory", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  const files = page.locator('[data-wm-window="home-files"]');
+  const tabs = files.locator('[role="tab"]');
+  await expect(tabs).toHaveCount(1);
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.nth(0)).toContainText("j3w1");
+
+  /* Create New tab and verify Tab 2 becomes active immediately */
+  await files.getByRole("button", { name: "New tab" }).click();
+  await expect(tabs).toHaveCount(2);
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+
+  /* Switch location in Tab 2 to Projects -> Tab 2 updates while Tab 1 stays on j3w1 */
+  await files.getByRole("button", { name: "Projects", exact: true }).click();
+  await expect(tabs.nth(1)).toContainText("projects");
+  await expect(tabs.nth(0)).toContainText("j3w1");
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+
+  /* Switch back to Tab 1 -> shows j3w1 root folders again */
+  await tabs.nth(0).click();
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await expect(files).toContainText("writing");
+});
+
+test("desktop single-line J3FileBrowser sidebar/filenames and phone 390x844 bottom-bar 44x44 touch targets with zero horizontal overflow", async ({ browser }) => {
+  /* Desktop 1440x900 */
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await open(page);
+    const desktopMetrics = await page.evaluate(() => {
+      const overflowX = document.documentElement.scrollWidth - window.innerWidth;
+      const sidebarWraps = [...document.querySelectorAll(".wm-explorer .j3-tree-option")]
+        .filter((el) => el.getBoundingClientRect().height > 30)
+        .map((el) => el.textContent?.trim());
+      return { overflowX, sidebarWraps };
+    });
+    expect(desktopMetrics.overflowX).toBeLessThanOrEqual(0);
+    expect(desktopMetrics.sidebarWraps).toEqual([]);
+    await context.close();
+  }
+
+  /* Phone 390x844 */
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const page = await context.newPage();
+    await open(page);
+    const phoneMetrics = await page.evaluate(() => {
+      const overflowX = document.documentElement.scrollWidth - window.innerWidth;
+      const targets = [...document.querySelectorAll(".wm-bar--low :is(.wm-tray a, .wm-tray button, .wm-clock-btn)")]
+        .map((el) => {
+          const after = getComputedStyle(el, "::after");
+          const w = Math.max(el.getBoundingClientRect().width, Number.parseFloat(after.width) || 0);
+          const h = Math.max(el.getBoundingClientRect().height, Number.parseFloat(after.height) || 0);
+          return { label: el.getAttribute("aria-label") || el.textContent?.trim(), w, h };
+        });
+      return { overflowX, targets };
+    });
+    expect(phoneMetrics.overflowX).toBeLessThanOrEqual(0);
+    expect(phoneMetrics.targets.length).toBeGreaterThanOrEqual(3);
+    for (const t of phoneMetrics.targets) {
+      expect(t.w, `${t.label} width`).toBeGreaterThanOrEqual(44);
+      expect(t.h, `${t.label} height`).toBeGreaterThanOrEqual(44);
+    }
+    await context.close();
+  }
+});

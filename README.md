@@ -1,17 +1,22 @@
 # j3w1.github.io
 
-Personal site for 申杰 / j3w1, presented as a working reinterpretation of the historical Manjaro i3
-workstation preserved in [`j3w1/1w3j`](https://github.com/j3w1/1w3j).
+Personal site for 申杰 / j3w1, presented as a working Arch Linux i3-wm desktop reinterpretation of
+the workstation preserved in [`j3w1/1w3j`](https://github.com/j3w1/1w3j).
 
 The page is not a picture of a window manager — it is one. Windows tile, split, float, resize, and
 close; the terminal runs commands over the site's own content; the status bar reads the visitor's
 own machine. It stays readable on a phone, and renders as one plain stacked document whenever the
 window manager cannot run.
 
-The public site is a dependency-free GitHub Pages project: semantic HTML, CSS, vanilla ES modules,
-and no runtime build step. Its seven workspaces are deep-linked at `#home`, `#writing`, `#projects`,
-`#photography`, `#books`, `#elsewhere`, and `#about`; published entries add `#writing/<slug>`,
-`#photography/<slug>`, and `#books/<slug>`.
+The public desktop is built with Vite, Vue 3.5, and `@j3w1/ui@5.1.0` over the static semantic HTML
+fallback, compiled into `dist/` and deployed to GitHub Pages by GitHub Actions (with `/admin/`,
+generated entry pages, `/wiki/`, and static assets copied verbatim into `dist/`). Note that dotfiles
+are not uploaded to Pages by `actions/upload-pages-artifact` under its default setting, so adding a
+dotfile route such as `/.well-known/` later requires enabling `include-hidden-files` in the workflow;
+`.nojekyll` stays committed in the repository so branch publishing remains available as a way back.
+Its seven workspaces are deep-linked at `#home`, `#writing`, `#projects`, `#photography`, `#books`,
+`#elsewhere`, and `#about`; published entries add `#writing/<slug>`, `#photography/<slug>`, and
+`#books/<slug>`.
 
 Every published entry also has a real, crawlable page — `/writing/<slug>/`, `/photography/<slug>/`,
 `/books/<slug>/`, plus `/writing/`, `/photography/`, `/books/` — with its content as HTML, social
@@ -47,15 +52,16 @@ The short version:
   A reboot really reboots — systemd goes down, the machine boots, LightDM waits.
 
 The desktop follows the original machine's dotfiles ([`j3w1/1w3j`](https://github.com/j3w1/1w3j)):
-Source Code Pro, i3-gaps 14/−2, the Xresources palette, i3status's Chinese labels, dunst and dmenu's
-colours, conky, an agnoster prompt, and the dotfiles themselves readable in the terminal
-(`cat ~/.config/i3/config`). Where a browser cannot honestly supply a value the block is absent.
+Hack + Noto Sans CJK SC, i3-gaps 14/−2, the Xresources palette, i3status's Chinese labels, dunst and
+dmenu/rofi's colours, conky, an agnoster prompt, and the dotfiles themselves readable and editable
+in the terminal (`cat ~/.config/i3/config`, `vim ~/.config/i3/config`). Where a browser cannot
+honestly supply a value the block is absent.
 
-The palette's current contract is defined by
-[`j3w1/theme`](https://github.com/j3w1/theme), not by this repository. This site is a pinned
-CSS-variable consumer of `j3w1/theme@5.0.0`: it commits the verified export and generates its
-canonical v5 tokens from that copy. It never imports a moving branch, and there is no
-synchronisation from the site back into the theme.
+The palette and component kit contract are defined by
+[`j3w1/theme`](https://github.com/j3w1/theme), not by this repository. This site consumes
+`j3w1/theme@5.1.0` via both `@j3w1/ui@5.1.0` for the desktop shell and the pinned CSS-variable
+export in `theme.lock.json` for the static fallback, entry pages, and `/admin/`. It never imports a
+moving branch, and there is no synchronisation from the site back into the theme.
 
 Nothing can be broken permanently: closed windows are only hidden, and reloading always restores the
 full desktop.
@@ -75,24 +81,25 @@ full desktop.
 
 From the repository root:
 
-```powershell
-python -m http.server 8000
+```bash
+npm run dev      # Vite dev server
+npm run build    # compile dist/
+npm run preview  # preview built dist/
 ```
-
-Then open <http://localhost:8000/#home>.
 
 ## Tests
 
-The public site's own checks live at the repository root and need only development tooling — the site
-itself has no runtime dependencies. The backend keeps its own suite under `services/j3w1ctl-auth/`.
+The public site's checks live at the repository root and run against the compiled `dist/` output
+in GitHub Actions. The backend keeps its own suite under `services/j3w1ctl-auth/`.
 
-```powershell
-npm ci                                               # once: Playwright + generators
+```bash
+npm ci                                               # once: Vue, @j3w1/ui, Vite, Playwright, generators
 npm --prefix services/j3w1ctl-auth ci                # once: the backend
+npm run build                                        # build dist/
 npm test                                             # tree maths, structure/accessibility contract, static security
-npm run test:browser                                 # the window manager in a real browser (PW_CHANNEL=msedge to use Edge)
+npm run test:browser                                 # the window manager in a real browser against dist/
 npm --prefix services/j3w1ctl-auth test              # backend
-npm --prefix services/j3w1ctl-auth run test:browser  # j3w1ctl client
+npm --prefix services/j3w1ctl-auth run test:browser  # j3w1ctl client against dist/
 npm run check                                        # committed generated artifacts are current
 ```
 
@@ -100,20 +107,18 @@ npm run check                                        # committed generated artif
 
 Opening the site with `?wm=selftest` runs the pure layout assertions in the browser console.
 
-The font is Source Code Pro as the Nerd Fonts build (SauceCodePro Nerd Font Mono), subset to the
-glyphs the site uses and committed as ~39 KB of WOFF2 under `assets/fonts/` by `npm run generate`;
-the OFL license is included alongside. See `docs/wm-architecture.md` §8.
+The desktop fonts are subsetted WOFF2 builds of Hack v3.003 (Regular + Bold) and Noto Sans CJK SC
+committed under `assets/fonts/` by `npm run generate`, alongside the preserved SauceCodePro text
+subset for `/admin/`; MIT and OFL licenses are included alongside. See `docs/wm-architecture.md` §8.
 
 ## Asset versioning
 
-Cache busting is manual `?v=` query strings. **Every asset of the public shell — the stylesheets and
-every script under `assets/js/` — shares one token and is bumped as a unit** — pinning only
-`boot.js` would let a stale cached `layout.js` load against a fresh `tree.js`.
-`npm run bump-cache-token` rewrites every reference (including dynamic imports, the `wiki/`,
-`admin/` and 404 pages, and the page generator); follow it with `npm run generate`, and redeploy
-j3w1ctl-auth before the next browser publish. The contract test fails on a mixed set. `content-renderer.js`,
-`photo-viewer.js`, and `admin/j3w1ctl.js` keep their own tokens and are bumped only when they change;
-the j3w1ctl token in `assets/js/site.js` must always equal the one in `admin/index.html`.
+Vite content-hashes the compiled desktop JS and CSS bundles under `dist/assets/`. Unhashed static
+pass-through assets (`assets/css/site.css`, `wiki/index.html`, `404.html`, and the generated entry
+pages) use the shared `?v=` token managed by `npm run bump-cache-token` followed by `npm run generate`.
+`content-renderer.js`, `photo-viewer.js`, and `admin/j3w1ctl.js` keep their own tokens and are bumped
+only when they change; the j3w1ctl token in `src/apps/Ctl.vue` must always equal the one in
+`admin/index.html`.
 
 ## Content management
 
