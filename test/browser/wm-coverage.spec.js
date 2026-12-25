@@ -456,7 +456,7 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
   await page.locator("body").press("2");
   await expect(page).toHaveURL(/#writing$/);
   await page.locator('[data-wm-window="writing-index"]').focus();
-  await page.keyboard.press("~");
+  await page.keyboard.press("Shift+~");
   await expect(page).toHaveURL(/#home$/);
   await expect(page.locator('[data-wm-window="writing-index"]')).toBeVisible();
   await page.keyboard.press("Shift+R");
