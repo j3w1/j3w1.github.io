@@ -32,11 +32,13 @@ const srcsetOf = (img) =>
       <template v-if="activeEntry">
         <J3Prose as="div" class="wm-photo-copy" :selectable="true" :copyable="false">
           <header class="content-detail-header">
-            <h3>{{ activeEntry.title }}</h3>
-            <a class="content-permalink" :href="`/photography/${activeEntry.slug}/`">permalink</a>
-            <p class="content-meta">{{ metaLine("photography", activeEntry) }}</p>
+            <h2>{{ activeEntry.title }}</h2>
+            <p v-if="activeEntry.caption" class="photo-caption">{{ activeEntry.caption }}</p>
+            <p class="wm-meta content-meta">
+              {{ metaLine("photography", activeEntry) }} ·
+              <a class="content-permalink j3-link" :href="`/photography/${activeEntry.slug}/`" target="_blank" rel="noopener">permalink</a>
+            </p>
           </header>
-          <p v-if="activeEntry.caption" class="photo-caption">{{ activeEntry.caption }}</p>
         </J3Prose>
         <div class="wm-photos photo-grid">
           <figure v-for="(image, i) in activeEntry.images" :key="image.id">

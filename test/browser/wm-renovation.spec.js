@@ -427,3 +427,70 @@ test("restart on dynamic workspace resets cleanly to home, and j3w1ctl stays a s
   await runLauncher(page, "exec j3w1ctl");
   await expect(page.locator('[data-wm-window^="j3w1ctl-"]')).toHaveCount(1);
 });
+
+test("home terminal keeps single-line focus/* rows, flush frame, plain identity/prompt, and full 1440px status blocks without legacy CSS leaks", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await page.evaluate(() => document.fonts.ready);
+
+  const metrics = await page.evaluate(() => {
+    const term = document.querySelector('[data-wm-window="home-terminal"] .wm-term.terminal-buffer');
+    const termStyle = getComputedStyle(term);
+    const items = [...document.querySelectorAll('[data-wm-window="home-terminal"] .terminal-list li')].map((li) => {
+      const spans = [...li.children];
+      const r0 = spans[0]?.getBoundingClientRect();
+      const r1 = spans[1]?.getBoundingClientRect();
+      return {
+        text: li.textContent?.trim(),
+        height: li.getBoundingClientRect().height,
+        topDelta: r0 && r1 ? Math.abs(r0.top - r1.top) : 999,
+      };
+    });
+    const identity = document.querySelector('[data-wm-window="home-terminal"] .identity-output');
+    const idStyle = getComputedStyle(identity);
+    const promptPath = document.querySelector('[data-wm-window="home-terminal"] .shell-prompt.agnoster .prompt-path');
+    const pathStyle = getComputedStyle(promptPath);
+    const visibleBlocks = [...document.querySelectorAll("#i3status .i3block")]
+      .filter((el) => el.offsetParent)
+      .map((el) => el.dataset.block);
+    return {
+      termPadTop: termStyle.paddingTop,
+      termPadLeft: termStyle.paddingLeft,
+      items,
+      idBorderLeft: idStyle.borderLeftWidth,
+      idPadLeft: idStyle.paddingLeft,
+      pathBg: pathStyle.backgroundColor,
+      pathPadLeft: pathStyle.paddingLeft,
+      visibleBlocks,
+    };
+  });
+
+  expect(metrics.termPadTop).toBe("0px");
+  expect(metrics.termPadLeft).toBe("0px");
+  expect(metrics.items.length).toBeGreaterThanOrEqual(3);
+  for (const item of metrics.items) {
+    expect(item.height, `${item.text} height`).toBeLessThanOrEqual(24);
+    expect(item.topDelta, `${item.text} baseline alignment`).toBeLessThanOrEqual(2);
+  }
+  expect(metrics.idBorderLeft).toBe("0px");
+  expect(metrics.idPadLeft).toBe("0px");
+  expect(metrics.pathBg).toBe("rgba(0, 0, 0, 0)");
+  expect(metrics.pathPadLeft).toBe("0px");
+  expect(metrics.visibleBlocks).toContain("res");
+  expect(metrics.visibleBlocks).toContain("up");
+
+  /* Workspace 3 (books) sidebar sits side-by-side in 2 grid columns; Workspace 5 (projects) names are not clipped to 28px */
+  await page.locator("body").press("3");
+  await expect(page).toHaveURL(/#books$/);
+  const booksCols = await page.evaluate(() =>
+    getComputedStyle(document.querySelector('[data-wm-window="books-library"] .wm-files-body')).gridTemplateColumns.split(" ").length,
+  );
+  expect(booksCols).toBe(2);
+
+  await page.locator("body").press("5");
+  await expect(page).toHaveURL(/#projects$/);
+  const projWidth = await page.evaluate(() =>
+    document.querySelector('[data-wm-window="projects-table"] .project-selector')?.getBoundingClientRect().width ?? 0,
+  );
+  expect(projWidth).toBeGreaterThan(40);
+});

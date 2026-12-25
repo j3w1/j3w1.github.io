@@ -19,7 +19,6 @@ const logEl = ref(null);
 const rootEl = ref(null);
 const powerBtn = ref(null);
 
-const entries = ["Arch Linux", "Arch Linux (fallback initramfs)", "Reboot Into Firmware Interface"];
 let turn = 0;
 let skip = null;
 const tick = setInterval(() => { now.value = new Date(); }, 1000);
@@ -259,12 +258,7 @@ const showBootScreen = computed(() => Boolean(curtain.value) && (phase.value ===
     @pointerdown="phase !== 'login' && anyPress()"
   >
     <div class="wm-boot-screen" data-boot-screen :hidden="!showBootScreen">
-      <div class="wm-boot-head" data-banner>
-        <p v-if="banner">{{ banner }}</p>
-        <ul v-if="phase === 'boot'" class="wm-loader-strip">
-          <li v-for="(e, i) in entries" :key="e" :class="{ 'is-on': !i }">{{ e }}</li>
-        </ul>
-      </div>
+      <div v-if="banner" class="wm-boot-head" data-banner>{{ banner }}</div>
       <ol ref="logEl" class="wm-log" data-log>
         <li v-for="([kind, text], i) in lines" :key="i" :data-kind="kind">
           <template v-if="kind === 'ok'">[  <b>OK</b>  ] </template>

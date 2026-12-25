@@ -26,6 +26,8 @@ const rows = computed(() =>
   props.shell ? [...props.shell.lines, { path: props.shell.path(), input: true }] : (props.lines ?? []),
 );
 
+const colCh = (list) => Math.max(0, ...(list ?? []).map(([n]) => String(n ?? "").length)) + 2;
+
 const scrollEnd = () =>
   nextTick(() => {
     const v = box.value?.querySelector(".j3-scroll-area-viewport");
@@ -148,9 +150,20 @@ const click = (e) => {
       <template #line="{ line }">
         <ul v-if="line.kind === 'list' && line.rows" class="terminal-list">
           <li v-for="([name, note, href], i) in line.rows" :key="i">
-            <a v-if="href" class="j3-terminal-t-link" :href="href" target="_blank" rel="noopener">{{ name }}</a>
-            <span v-else class="j3-terminal-t-hi">{{ name }}</span>
-            <span> {{ note }}</span>
+            <a
+              v-if="href"
+              class="j3-terminal-t-link"
+              :style="{ flexBasis: `${colCh(line.rows)}ch`, width: `${colCh(line.rows)}ch` }"
+              :href="href"
+              target="_blank"
+              rel="noopener"
+            >{{ name }}</a>
+            <span
+              v-else
+              class="j3-terminal-t-hi"
+              :style="{ flexBasis: `${colCh(line.rows)}ch`, width: `${colCh(line.rows)}ch` }"
+            >{{ name }}</span>
+            <span>{{ note }}</span>
           </li>
         </ul>
         <pre v-else-if="line.kind === 'dotfile'" class="terminal-dotfile">{{ line.text }}</pre>

@@ -290,6 +290,10 @@ html.wm-active body {
   padding: 0;
 }
 
+.wm .system-status > .wm-where {
+  padding: 0 var(--v5-size-space-8);
+}
+
 .wm-block-i3.is-low {
   color: var(--color-v5-gold);
 }
@@ -1159,6 +1163,77 @@ html.wm-active .wm .workspace-layer,
   overflow: hidden;
 }
 
+.wm .wm-term.terminal-buffer {
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  font-size: inherit;
+  letter-spacing: normal;
+}
+
+.wm .wm-term .terminal-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: inherit;
+}
+
+.wm .wm-term .terminal-list li {
+  display: flex;
+  align-items: baseline;
+  padding: 0;
+}
+
+.wm .wm-term .terminal-list li > span,
+.wm .wm-term .terminal-list li > a {
+  display: inline;
+  width: auto;
+  color: inherit;
+}
+
+.wm .wm-term .terminal-list li > .j3-terminal-t-hi {
+  color: var(--color-v5-heading);
+}
+
+.wm .wm-term .terminal-list li > .j3-terminal-t-link {
+  color: var(--color-v5-sky);
+}
+
+.wm .wm-term .terminal-list li > :first-child {
+  flex: 0 0 auto;
+  white-space: pre;
+}
+
+.wm .wm-term .terminal-list li > :last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+
+.wm .wm-term .terminal-dotfile {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.wm .wm-term .identity-output {
+  padding: 0;
+  border-left: 0;
+  color: inherit;
+}
+
+.wm .wm-term .shell-prompt.agnoster {
+  display: flex;
+  align-items: baseline;
+  line-height: inherit;
+}
+
+.wm .wm-term .shell-prompt.agnoster .prompt-path {
+  padding: 0;
+  background: transparent;
+  color: var(--color-v5-heading);
+}
+
 .wm-fill > * {
   position: absolute;
   inset: 0;
@@ -1294,6 +1369,82 @@ html.wm-active .wm .workspace-layer,
   font-size: var(--v5-type-font-caption);
 }
 
+.wm-files-body {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  padding-inline-end: var(--v5-size-space-8);
+  box-sizing: border-box;
+}
+
+.wm-places {
+  padding: var(--v5-size-space-8) 0;
+}
+
+@container (max-width: 480px) {
+  .wm-files-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wm-list {
+    order: -1;
+  }
+}
+
+.wm .wm-scroll.table-scroller {
+  overflow: hidden;
+}
+
+.wm .wm-name.project-selector {
+  width: auto;
+  min-height: 0;
+  border: 0;
+}
+
+.wm .content-detail-header {
+  margin: 0 0 var(--v5-size-space-8);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.wm .content-detail-header h2,
+.wm .content-detail-header h3 {
+  margin: 0;
+  color: var(--color-v5-heading);
+}
+
+.wm .content-detail-header p {
+  margin: var(--v5-size-space-4) 0 0;
+  color: var(--color-v5-muted);
+}
+
+.wm .content-detail-header .photo-caption,
+.wm .content-detail-header .content-summary {
+  color: var(--color-v5-text);
+}
+
+.wm .content-permalink {
+  display: inline;
+  margin: 0;
+  color: var(--color-v5-sky);
+  text-decoration: underline;
+  font-size: inherit;
+}
+
+.wm .wm-buffer .content-entry,
+.wm .wm-buffer .writing-entry {
+  display: inline;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.wm .wm-buffer .content-entry.is-selected {
+  background: var(--color-v5-select);
+  color: var(--color-v5-heading);
+}
+
 .wm-list tbody tr {
   cursor: pointer;
 }
@@ -1359,6 +1510,11 @@ html.wm-active .wm .workspace-layer,
   margin-top: var(--v5-size-space-12);
 }
 
+.wm .photo-grid.wm-photos {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--v5-size-space-12);
+}
+
 .wm-shot,
 .wm .photo-thumb {
   display: block;
@@ -1367,6 +1523,12 @@ html.wm-active .wm .workspace-layer,
   border: 1px solid var(--color-v5-line);
   background: var(--color-v5-canvas);
   cursor: pointer;
+}
+
+.wm .photo-thumb:hover,
+.wm .photo-thumb:focus-visible {
+  border-color: var(--color-v5-active);
+  background: var(--color-v5-canvas);
 }
 
 .wm .photo-thumb img {
@@ -1803,14 +1965,46 @@ html.wm-active .wm .workspace-layer,
   color: var(--color-v5-muted);
 }
 
-.wm-log {
+.wm-boot-screen {
   position: absolute;
   inset: 0;
-  padding: var(--v5-size-space-12) !important;
+  display: flex;
+  flex-direction: column;
+  padding: var(--v5-size-space-12);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.wm-boot-screen[hidden],
+.wm-login-screen[hidden],
+.wm-off[hidden] {
+  display: none;
+}
+
+.wm-boot-head {
+  flex: none;
+  margin-bottom: var(--v5-size-space-6);
+  font-size: 12px;
+  color: var(--color-v5-muted);
+}
+
+.wm-log {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0 !important;
   overflow: hidden;
   font-size: 12px;
   white-space: pre-wrap;
   color: var(--color-v5-terminal-text);
+}
+
+.wm-login-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
 }
 
 .wm-log b {
@@ -1988,6 +2182,8 @@ html.wm-active .wm .workspace-layer,
   }
 
   .wm-status {
+    flex: 1;
+    margin-left: 0;
     justify-content: flex-start;
   }
 

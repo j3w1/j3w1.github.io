@@ -99,10 +99,10 @@ const blocks = computed(() => {
   const heap = performance.memory?.usedJSHeapSize;
   const level = b && Math.round(b.level * 100);
   return [
-    ["net", "signal", net?.effectiveType && `${net.effectiveType}${net.downlink ? ` ${net.downlink}Mb` : ""}`, "Network"],
     ["cpu", "cpu", navigator.hardwareConcurrency && `${navigator.hardwareConcurrency} thr`, "CPU threads"],
-    ["mem", "memory", navigator.deviceMemory && `${navigator.deviceMemory} GiB`, "Device memory"],
     ["bat", "battery", b && !(b.level === 1 && b.charging) && `${level}%${b.charging ? " chr" : ""}`, "Battery", !b?.charging && level <= 30],
+    ["net", "signal", net?.effectiveType && `${net.effectiveType}${net.downlink ? ` ${net.downlink}Mb` : ""}`, "Network"],
+    ["mem", "memory", navigator.deviceMemory && `${navigator.deviceMemory} GiB`, "Device memory"],
     ["res", "screen", `${innerWidth}x${innerHeight}${devicePixelRatio === 1 ? "" : `@${devicePixelRatio.toFixed(1)}x`}`, "Viewport"],
     ["up", "clock", uptime(), "Session uptime"],
     ["heap", "layers", heap && `${Math.round(heap / 1048576)} MiB`, "JavaScript heap"],
@@ -188,7 +188,7 @@ const scratchOpen = ref(false);
       v-for="[id, icon, value, name, low] in blocks"
       :key="id"
       class="wm-block-i3 i3block"
-      :class="{ 'is-low': low, 'wm-block-extra': !['net', 'cpu', 'mem', 'bat'].includes(id) }"
+      :class="{ 'is-low': low, 'wm-block-extra': ['tz', 'lang'].includes(id) }"
       :data-block="id"
     >
       <span class="wm-sr sr-only">{{ name }}: </span>
