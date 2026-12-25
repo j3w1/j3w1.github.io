@@ -16,10 +16,10 @@
   --wm-grip: 6px;
   /* feh's wallpapers, in theme surfaces: the ember glow is chrome-alt fading
      through chrome, the ridge is the marquee tint ruled over a raised ground. */
-  --wallpaper-ember: radial-gradient(130% 95% at 50% 0%, var(--chrome-alt) 0%, var(--chrome) 48%, var(--desktop) 100%);
+  --wallpaper-ember: radial-gradient(130% 95% at 50% 0%, var(--color-v5-panel) 0%, var(--color-v5-raised) 48%, var(--color-v5-canvas) 100%);
   --wallpaper-ridge:
-    repeating-linear-gradient(180deg, var(--color-interaction-marquee) 0 2px, transparent 2px 88px),
-    radial-gradient(120% 100% at 18% 0%, var(--surface-raised) 0%, var(--chrome) 55%, var(--desktop) 100%);
+    repeating-linear-gradient(180deg, color-mix(in srgb, var(--color-v5-selection) 22%, transparent) 0 2px, transparent 2px 88px),
+    radial-gradient(120% 100% at 18% 0%, var(--color-v5-panel) 0%, var(--color-v5-raised) 55%, var(--color-v5-canvas) 100%);
 }
 
 /* ---------------------------------------------------------------- wallpaper */
@@ -28,7 +28,7 @@
   position: fixed;
   z-index: -1;
   inset: 0;
-  background: var(--desktop);
+  background: var(--color-v5-canvas);
   pointer-events: none;
 }
 
@@ -42,7 +42,7 @@ html[data-wallpaper="ridge"] .wallpaper { background: var(--wallpaper-ridge); }
   z-index: 0;
   top: 50%;
   left: 50%;
-  color: var(--foreground-bright);
+  color: var(--color-v5-bright);
   content: "j3w1-i3";
   font-family: var(--font);
   font-size: clamp(34px, 9vmin, 104px);
@@ -167,8 +167,8 @@ html.wm-dragging * {
   position: absolute;
   display: block;
   overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--chrome);
+  border: 1px solid var(--color-v5-line);
+  background: var(--color-v5-raised);
 }
 
 .wm-tab {
@@ -178,9 +178,9 @@ html.wm-dragging * {
   align-items: center;
   padding: 0 8px;
   border: 0;
-  border-right: 1px solid var(--border);
-  background: var(--chrome);
-  color: var(--muted);
+  border-right: 1px solid var(--color-v5-line);
+  background: var(--color-v5-raised);
+  color: var(--color-v5-subtle);
   font: inherit;
   text-align: left;
   text-overflow: ellipsis;
@@ -188,19 +188,19 @@ html.wm-dragging * {
 }
 
 .wm-tabbar-stacked .wm-tab {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--color-v5-line);
   border-right: 0;
 }
 
-.wm-tab:hover { background: var(--chrome-alt); }
+.wm-tab:hover { background: var(--color-v5-panel); }
 
 .wm-tab.is-active {
-  background: var(--selection);
-  color: var(--prose);
+  background: var(--color-v5-selection);
+  color: var(--color-v5-heading);
 }
 
 .wm-tab:focus-visible {
-  outline: var(--focus-ring);
+  outline: var(--site-focus-ring);
   outline-offset: -3px;
 }
 
@@ -233,14 +233,14 @@ html.wm-dragging * {
   z-index: 1;
   top: 0;
   left: 0;
-  border: 1px dashed var(--focus);
-  background: var(--color-interaction-marquee);
+  border: 1px dashed var(--color-v5-focus);
+  background: color-mix(in srgb, var(--color-v5-selection) 22%, transparent);
   pointer-events: none;
 }
 
 html.wm-active .window.is-floating {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-floating);
+  border-color: var(--color-v5-structure);
+  box-shadow: var(--site-shadow-floating);
 }
 
 /* ----------------------------------------------- real title bar controls */
@@ -253,19 +253,19 @@ html.wm-active .window.is-floating {
   justify-content: center;
   border: 0;
   background: transparent;
-  color: var(--quiet);
+  color: var(--color-v5-hint);
   font: inherit;
   line-height: 1;
 }
 
 .window-mark:hover,
 .window-mark:focus-visible {
-  background: var(--selection-dark);
-  color: var(--prose);
+  background: var(--color-v5-on-hover);
+  color: var(--color-v5-heading);
 }
 
 .window-mark-close:hover,
-.window-mark-close:focus-visible { background: var(--selection); }
+.window-mark-close:focus-visible { background: var(--color-v5-selection); }
 
 .window-marks { display: inline-flex; gap: 1px; letter-spacing: normal; }
 
@@ -278,27 +278,27 @@ html.wm-active .window.is-floating {
   left: 50%;
   width: min(30rem, calc(100% - 2rem));
   padding: 16px;
-  border: 1px solid var(--color-border-divider);
-  background: var(--surface);
-  color: var(--muted);
+  border: 1px solid var(--color-v5-divider);
+  background: var(--color-v5-strip);
+  color: var(--color-v5-subtle);
   text-align: center;
   transform: translate(-50%, -50%);
 }
 
 .wm-empty p { margin: 0 0 10px; }
 .wm-empty p:last-child { margin-bottom: 0; }
-.wm-empty-title { color: var(--foreground-bright); }
+.wm-empty-title { color: var(--color-v5-bright); }
 
 .wm-restore {
   min-height: 32px;
   padding: 0 14px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-raised);
-  color: var(--foreground-bright);
+  border: 1px solid var(--color-v5-structure);
+  background: var(--color-v5-panel);
+  color: var(--color-v5-bright);
 }
 
 .wm-restore:hover,
-.wm-restore:focus-visible { background: var(--selection-dark); color: var(--prose); }
+.wm-restore:focus-visible { background: var(--color-v5-on-hover); color: var(--color-v5-heading); }
 
 /* --------------------------------------------------------------- i3 status */
 
@@ -324,19 +324,18 @@ html.wm-active .window.is-floating {
   align-items: center;
   gap: 5px;
   padding: 0 8px;
-  border-left: 1px solid var(--border-strong);
-  background: var(--chrome-alt);
-  color: var(--color7);
+  border-left: 1px solid var(--color-v5-structure);
+  background: var(--color-v5-panel);
+  color: var(--color-v5-bright);
   white-space: nowrap;
 }
 
-/* i3status colours from the config: good #FFA2A7 (color7), degraded #C81A1A
-   (color1 — 3.4:1, so the degraded glyph is color5 instead), and the glyphs
-   themselves sit at the decorative floor in color15. */
-.i3block-glyph { color: var(--color15); }
-.i3block-label { color: var(--color2); }
+/* i3status colours: good bright rose, degraded accent red, and decorative
+   glyphs in muted edge rose. */
+.i3block-glyph { color: var(--color-v5-edge); }
+.i3block-label { color: var(--color-v5-subtle); }
 .i3block-label:empty { display: none; }
-.i3block.is-degraded .i3block-glyph { color: var(--color5); }
+.i3block.is-degraded .i3block-glyph { color: var(--color-v5-accent); }
 .i3block-glyph:empty { display: none; }
 
 /* Below 768px the strip scrolls instead, so the tray stays reachable. */
@@ -351,9 +350,9 @@ html.wm-active .window.is-floating {
   display: inline-flex;
   align-items: center;
   padding: 0 9px;
-  border-bottom: 2px solid var(--color1);
-  background: var(--color7);
-  color: var(--color0);
+  border-bottom: 2px solid var(--color-v5-control);
+  background: var(--color-v5-bright);
+  color: var(--color-v5-canvas);
   white-space: nowrap;
 }
 
@@ -406,7 +405,7 @@ button.place-row {
 }
 
 
-button.place-row:disabled { color: var(--inactive); cursor: default; }
+button.place-row:disabled { color: var(--color-v5-edge); cursor: default; }
 
 /* The tray buttons were reading as one control: give each its own breathing
    room, a stronger divider, and space between glyph and label. */
@@ -414,36 +413,36 @@ html.wm-active .system-status > *,
 html.wm-active .status-control {
   gap: 7px;
   padding-inline: 11px;
-  border-left-color: var(--border-strong);
+  border-left-color: var(--color-v5-structure);
 }
 
 html.wm-active #power-menu-toggle[aria-expanded="true"] {
-  background: var(--selection);
-  color: var(--prose);
+  background: var(--color-v5-selection);
+  color: var(--color-v5-heading);
 }
 
 /* urgent_workspace from the config: border color0, background fg, text color0. */
-.workspace-link.is-urgent { background: var(--foreground); color: var(--color0); }
+.workspace-link.is-urgent { background: var(--color-v5-text); color: var(--color-v5-canvas); }
 .workspace-link.is-urgent::after { margin-left: 4px; content: "!"; }
 
 /* conky: own_window_transparent in the config, over a wallpaper. Here it can
    float over windows, so it keeps a translucent ground rather than bleeding
    the window beneath through its figures. */
-html.wm-active .conky-window { background: var(--color-surface-backdrop); border-color: transparent; }
+html.wm-active .conky-window { background: var(--color-v5-backdrop); border-color: transparent; }
 .conky-window .app-statusline { display: none; }
 /* The conkyrc's rules and labels were #AE1914, a heritage-only value; color1
    is the nearest approved role. */
-.conky { padding: 14px 16px; color: var(--foreground); font-size: var(--font-size-caption); line-height: 1.5; }
+.conky { padding: 14px 16px; color: var(--color-v5-text); font-size: var(--v5-type-font-caption); line-height: 1.5; }
 .conky p { margin: 0; }
-.conky-date { padding-bottom: 8px; border-bottom: 1px solid var(--color1); margin-bottom: 14px; text-align: right; }
-.conky-weekday { color: var(--color1); font-size: var(--font-size-h2); }
+.conky-date { padding-bottom: 8px; border-bottom: 1px solid var(--color-v5-control); margin-bottom: 14px; text-align: right; }
+.conky-weekday { color: var(--color-v5-control); font-size: var(--v5-type-font-h2); }
 .conky-day { font-size: 38px; line-height: 1; }
-.conky-month { color: var(--color1); font-size: 18px; }
-.conky-year { font-size: var(--font-size-h1); }
+.conky-month { color: var(--color-v5-control); font-size: 18px; }
+.conky-year { font-size: var(--v5-type-font-h1); }
 .conky-row { display: flex; justify-content: space-between; gap: 12px; padding-left: 24px; }
-.conky-label { color: var(--color1); }
-.conky-strong { color: var(--foreground); font-weight: 700; }
-.conky-value { color: var(--foreground); }
+.conky-label { color: var(--color-v5-control); }
+.conky-strong { color: var(--color-v5-text); font-weight: 700; }
+.conky-value { color: var(--color-v5-text); }
 .conky-sections { display: flex; flex-direction: column; gap: 2px; }
 .conky-foot { margin-top: 14px; text-align: right; }
 .conky-foot .conky-row { justify-content: flex-end; padding-left: 0; }
@@ -453,14 +452,14 @@ html.wm-active .conky-window { background: var(--color-surface-backdrop); border
   position: absolute;
   z-index: var(--wm-z-deco);
   box-sizing: border-box;
-  border: 2px solid var(--color6);
+  border: 2px solid var(--color-v5-edge);
   pointer-events: none;
 }
 
 /* i3 shows a window's marks in its title bar. */
 .window-titlebar > [data-wm-marks]::after {
   margin-left: 6px;
-  color: var(--color2);
+  color: var(--color-v5-subtle);
   content: "[" attr(data-wm-marks) "]";
 }
 
@@ -490,27 +489,27 @@ html.wm-active .conky-window { background: var(--color-surface-backdrop); border
   max-width: 100%;
   flex-direction: column;
   padding: 8px 10px;
-  border: 1px solid var(--color-border-overlay);
-  background: var(--color0);
-  color: var(--foreground);
+  border: 1px solid var(--color-v5-active);
+  background: var(--color-v5-canvas);
+  color: var(--color-v5-text);
   opacity: 0.85;
   overflow: hidden;
   pointer-events: auto;
-  font-size: var(--font-size-ui-md);
+  font-size: var(--v5-type-font-panel);
   line-height: 1.35;
 }
 
-.dunst-toast + .dunst-toast { border-top: 1px solid var(--foreground); }
+.dunst-toast + .dunst-toast { border-top: 1px solid var(--color-v5-text); }
 .dunst-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dunst-body { color: var(--color2); white-space: pre-line; }
+.dunst-body { color: var(--color-v5-subtle); white-space: pre-line; }
 
 /* urgency_low is the neutral status fill (color15 with black text: the
    config's color0 on color15 sits just under the contrast floor);
    urgency_critical is the danger fill, no timeout. */
-.dunst-toast.is-low { background: var(--color-status-neutral-fill); color: var(--color-status-neutral-on-fill); opacity: 0.95; }
-.dunst-toast.is-low .dunst-body { color: var(--color-status-neutral-on-fill); }
-.dunst-toast.is-critical { border-color: var(--color-status-danger-on-fill); background: var(--color-status-danger-fill); color: var(--color-status-danger-on-fill); opacity: 1; }
-.dunst-toast.is-critical .dunst-body { color: var(--color-status-danger-on-fill); }
+.dunst-toast.is-low { background: var(--color-v5-status-quiet); color: var(--color-v5-canvas); opacity: 0.95; }
+.dunst-toast.is-low .dunst-body { color: var(--color-v5-canvas); }
+.dunst-toast.is-critical { border-color: var(--color-v5-optical-white); background: var(--color-v5-danger-fill); color: var(--color-v5-optical-white); opacity: 1; }
+.dunst-toast.is-critical .dunst-body { color: var(--color-v5-optical-white); }
 
 /* ----------------------------------------------------------------- greeter */
 
@@ -521,7 +520,7 @@ html.wm-active .conky-window { background: var(--color-surface-backdrop); border
   display: grid;
   align-content: center;
   justify-items: center;
-  background: var(--desktop);
+  background: var(--color-v5-canvas);
   inset: 0;
 }
 
@@ -547,7 +546,7 @@ html[data-boot] body::before {
   content: "";
   position: fixed;
   z-index: calc(var(--wm-z-curtain) - 1);
-  background: var(--desktop);
+  background: var(--color-v5-canvas);
   inset: 0;
 }
 
@@ -558,13 +557,13 @@ html[data-boot] .desktop-shell { pointer-events: none; }
 .greeter-boot {
   overflow: hidden;
   padding: 18px 20px;
-  color: var(--muted);
+  color: var(--color-v5-subtle);
 }
 
 
 .greeter-banner {
   margin: 0 0 10px;
-  color: var(--prose);
+  color: var(--color-v5-heading);
 }
 
 .greeter-banner span { display: block; }
@@ -581,15 +580,15 @@ html[data-boot] .desktop-shell { pointer-events: none; }
 .greeter-panel {
   width: min(320px, 100%);
   padding: 18px 20px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
+  border: 1px solid var(--color-v5-structure);
+  background: var(--color-v5-strip);
   text-align: center;
 }
 
 .greeter-panel p { margin: 0 0 8px; }
-.greeter-host { color: var(--muted); }
-.greeter-desktop { color: var(--quiet); }
-.greeter-user { padding-top: 6px; color: var(--prose); font-size: var(--font-size-reading); }
+.greeter-host { color: var(--color-v5-subtle); }
+.greeter-desktop { color: var(--color-v5-hint); }
+.greeter-user { padding-top: 6px; color: var(--color-v5-heading); font-size: var(--v5-type-font-reading); }
 
 .greeter-pass {
   display: flex;
@@ -597,31 +596,31 @@ html[data-boot] .desktop-shell { pointer-events: none; }
   align-items: center;
   justify-content: center;
   padding: 0 8px;
-  border: 1px solid var(--border);
-  background: var(--terminal);
-  color: var(--foreground-bright);
+  border: 1px solid var(--color-v5-line);
+  background: var(--color-terminal-bg);
+  color: var(--color-v5-bright);
   letter-spacing: 3px;
 }
 
 .greeter-caret {
   width: 7px;
   height: 13px;
-  background: var(--focus);
+  background: var(--color-v5-focus);
 }
 
 .greeter-login {
   width: 100%;
   min-height: 30px;
   margin-top: 4px;
-  border: 1px solid var(--border-strong);
-  background: var(--button);
-  color: var(--prose);
+  border: 1px solid var(--color-v5-structure);
+  background: var(--color-v5-primary);
+  color: var(--color-v5-heading);
 }
 
 .greeter-login:hover,
-.greeter-login:focus-visible { background: var(--selection); }
+.greeter-login:focus-visible { background: var(--color-v5-selection); }
 
-.greeter-auth { min-height: 1.2em; color: var(--muted); }
+.greeter-auth { min-height: 1.2em; color: var(--color-v5-subtle); }
 
 .greeter-log {
   width: 100%;
@@ -636,14 +635,14 @@ html[data-boot] .desktop-shell { pointer-events: none; }
   white-space: nowrap;
 }
 
-.greeter-line-kernel { color: var(--quiet); }
-.greeter-line-plain { color: var(--muted); }
+.greeter-line-kernel { color: var(--color-v5-hint); }
+.greeter-line-plain { color: var(--color-v5-subtle); }
 /* systemd pads its status tags; without pre the browser collapses them to
    "[ OK ]" and the log stops looking like a real console. */
 .greeter-ok,
 .greeter-pending { white-space: pre; }
-.greeter-ok { color: var(--color-status-success-text); }
-.greeter-pending { color: var(--quiet); }
+.greeter-ok { color: var(--color-v5-status-ok); }
+.greeter-pending { color: var(--color-v5-hint); }
 
 .greeter-hint {
   position: absolute;
@@ -651,7 +650,7 @@ html[data-boot] .desktop-shell { pointer-events: none; }
   left: 0;
   width: 100%;
   margin: 0;
-  color: var(--quiet);
+  color: var(--color-v5-hint);
   text-align: center;
 }
 
@@ -671,7 +670,7 @@ html.wm-greeting .desktop-shell { pointer-events: none; }
 .greeter[data-phase="sleep"],
 .greeter[data-phase="off"] {
   z-index: calc(var(--wm-z-curtain) + 1);
-  background: var(--desktop);
+  background: var(--color-v5-canvas);
   cursor: default;
 }
 
@@ -681,10 +680,10 @@ html.wm-greeting .desktop-shell { pointer-events: none; }
   left: 50%;
   width: 64px;
   height: 64px;
-  border: 1px solid var(--quiet);
+  border: 1px solid var(--color-v5-hint);
   border-radius: 50%;
   background: transparent;
-  color: var(--quiet);
+  color: var(--color-v5-hint);
   cursor: pointer;
   font: inherit;
   font-size: 26px;
@@ -692,24 +691,24 @@ html.wm-greeting .desktop-shell { pointer-events: none; }
 }
 
 .greeter-power:hover,
-.greeter-power:focus-visible { border-color: var(--foreground-bright); color: var(--foreground-bright); outline: var(--focus-ring); outline-offset: 4px; }
+.greeter-power:focus-visible { border-color: var(--color-v5-bright); color: var(--color-v5-bright); outline: var(--site-focus-ring); outline-offset: 4px; }
 
 /* ---------------------------------------------------------------- i3lock */
 
 /* i3lock paints an opaque screen; the session beneath is hidden, not dimmed. */
-.lock { background: var(--desktop); gap: 6px; }
+.lock { background: var(--color-v5-canvas); gap: 6px; }
 
 .lock-ring {
   width: 96px;
   height: 96px;
   margin-bottom: 14px;
-  border: 3px solid var(--focus);
+  border: 3px solid var(--color-v5-focus);
   border-radius: 50%;
 }
 
-.lock-time { margin: 0; color: var(--prose); font-size: 30px; }
-.lock-date, .lock-user, .lock-hint { margin: 0; color: var(--muted); }
-.lock-hint { margin-top: 12px; color: var(--quiet); }
+.lock-time { margin: 0; color: var(--color-v5-heading); font-size: 30px; }
+.lock-date, .lock-user, .lock-hint { margin: 0; color: var(--color-v5-subtle); }
+.lock-hint { margin-top: 12px; color: var(--color-v5-hint); }
 
 html.wm-locked .desktop-shell { pointer-events: none; }
 
@@ -731,45 +730,45 @@ html.wm-locked .desktop-shell { pointer-events: none; }
   flex: 1 1 auto;
   border: 0;
   background: transparent;
-  color: var(--prose);
+  color: var(--color-v5-heading);
   outline: 0;
 }
 
 .neofetch { display: flex; gap: 18px; }
-.neofetch-logo { margin: 0; color: var(--focus); font-size: 7px; line-height: 1.05; }
+.neofetch-logo { margin: 0; color: var(--color-v5-focus); font-size: 7px; line-height: 1.05; }
 .neofetch-column { min-width: 0; }
 .neofetch-info { margin: 0; }
 .neofetch-info div { display: flex; gap: 6px; }
-.neofetch-info dt { min-width: 84px; color: var(--focus); }
-.neofetch-info dd { margin: 0; color: var(--prose); }
+.neofetch-info dt { min-width: 84px; color: var(--color-v5-focus); }
+.neofetch-info dd { margin: 0; color: var(--color-v5-heading); }
 .neofetch-swatches { display: flex; margin-top: 10px; }
 .neofetch-swatch { width: 22px; height: 12px; }
-.neofetch-swatch.s0 { background: var(--color0); }
-.neofetch-swatch.s1 { background: var(--inactive); }
-.neofetch-swatch.s2 { background: var(--selection-dark); }
-.neofetch-swatch.s3 { background: var(--selection); }
-.neofetch-swatch.s4 { background: var(--button); }
-.neofetch-swatch.s5 { background: var(--focus); }
-.neofetch-swatch.s6 { background: var(--foreground); }
-.neofetch-swatch.s7 { background: var(--prose); }
+.neofetch-swatch.s0 { background: var(--color-v5-canvas); }
+.neofetch-swatch.s1 { background: var(--color-v5-disabled-border); }
+.neofetch-swatch.s2 { background: var(--color-v5-on-hover); }
+.neofetch-swatch.s3 { background: var(--color-v5-selection); }
+.neofetch-swatch.s4 { background: var(--color-v5-primary); }
+.neofetch-swatch.s5 { background: var(--color-v5-focus); }
+.neofetch-swatch.s6 { background: var(--color-v5-text); }
+.neofetch-swatch.s7 { background: var(--color-v5-heading); }
 
-.htop-meters { margin: 0 0 10px; color: var(--foreground-bright); }
+.htop-meters { margin: 0 0 10px; color: var(--color-v5-bright); }
 .htop-table { width: 100%; border-collapse: collapse; }
-.htop-table th { padding: 2px 6px; background: var(--selection-dark); color: var(--prose); text-align: left; }
-.htop-table td { padding: 2px 6px; color: var(--muted); white-space: nowrap; }
-.htop-table tr.is-selected td { background: var(--selection-soft); color: var(--prose); }
+.htop-table th { padding: 2px 6px; background: var(--color-v5-on-hover); color: var(--color-v5-heading); text-align: left; }
+.htop-table td { padding: 2px 6px; color: var(--color-v5-subtle); white-space: nowrap; }
+.htop-table tr.is-selected td { background: var(--color-v5-selection-inactive); color: var(--color-v5-heading); }
 
 .cmatrix-window .wm-app-body { padding: 0; overflow: hidden; }
 .cmatrix { display: block; }
 
 .feh-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.feh-thumb { padding: 6px; border: 1px solid var(--border); background: var(--terminal); color: var(--muted); text-align: left; }
-.feh-thumb.is-selected { border-color: var(--focus); color: var(--prose); }
-.feh-preview { display: block; height: 74px; border: 1px solid var(--border); }
-.feh-preview.wallpaper-black { background: var(--desktop); }
+.feh-thumb { padding: 6px; border: 1px solid var(--color-v5-line); background: var(--color-terminal-bg); color: var(--color-v5-subtle); text-align: left; }
+.feh-thumb.is-selected { border-color: var(--color-v5-focus); color: var(--color-v5-heading); }
+.feh-preview { display: block; height: 74px; border: 1px solid var(--color-v5-line); }
+.feh-preview.wallpaper-black { background: var(--color-v5-canvas); }
 .feh-preview.wallpaper-ember { background: var(--wallpaper-ember); }
 /* The ridge repeats every 88px; a 74px thumbnail shows it at a tighter pitch. */
-.feh-preview.wallpaper-ridge { background: repeating-linear-gradient(180deg, var(--color-interaction-marquee) 0 2px, transparent 2px 14px), var(--chrome); }
+.feh-preview.wallpaper-ridge { background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--color-v5-selection) 22%, transparent) 0 2px, transparent 2px 14px), var(--color-v5-raised); }
 .feh-label { display: block; margin-top: 5px; }
 
 /* ---------------------------------------- before boot, and when it never comes */
@@ -815,8 +814,8 @@ html:not(.wm-active) .wm-empty {
   display: flex;
   align-items: center;
   padding: 7px 10px;
-  border-bottom: 1px solid var(--focus);
-  background: var(--surface-raised);
+  border-bottom: 1px solid var(--color-v5-focus);
+  background: var(--color-v5-panel);
   gap: 8px;
 }
 
@@ -826,7 +825,7 @@ html:not(.wm-active) .wm-empty {
   flex: 1 1 auto;
   margin: 0;
   overflow: hidden;
-  color: var(--prose);
+  color: var(--color-v5-heading);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -835,14 +834,14 @@ html:not(.wm-active) .wm-empty {
   min-height: 26px;
   flex: 0 0 auto;
   padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  background: var(--button);
-  color: var(--prose);
+  border: 1px solid var(--color-v5-structure);
+  background: var(--color-v5-primary);
+  color: var(--color-v5-heading);
 }
 
 .nagbar-action:hover,
-.nagbar-action:focus-visible { background: var(--selection); }
-.nagbar-cancel { background: var(--surface); color: var(--foreground); }
+.nagbar-action:focus-visible { background: var(--color-v5-selection); }
+.nagbar-cancel { background: var(--color-v5-strip); color: var(--color-v5-text); }
 
 @media (max-width: 767px) {
   /* Logging in is a button press now, so it has to be a real touch target. */

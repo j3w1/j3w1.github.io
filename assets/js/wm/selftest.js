@@ -2,10 +2,10 @@
    ?wm=selftest. Costs nothing when the flag is absent, adds no dependency, and
    mirrors the node test suite so the browser and the CI runner agree. */
 
-import * as tree from "./tree.js?v=20261014";
-import { computeWorkspace, GEOMETRY } from "./layout.js?v=20261014";
-import { defaultState, defaultWindowIds, WORKSPACES } from "./defaults.js?v=20261014";
-import { COLLECTIONS } from "../content-index.js?v=20261014";
+import * as tree from "./tree.js?v=20261225";
+import { computeWorkspace, GEOMETRY } from "./layout.js?v=20261225";
+import { defaultState, defaultWindowIds, WORKSPACES } from "./defaults.js?v=20261225";
+import { COLLECTIONS } from "../content-index.js?v=20261225";
 
 const BOUNDS = { x: 0, y: 0, w: 1200, h: 800 };
 
@@ -113,7 +113,7 @@ export const runSelfTest = () => {
   /* The console cannot resolve CSS variables, so the badge takes the theme's
      success colours as computed values. */
   const cssValue = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const badge = `background:${cssValue("--color-status-success-text")};color:${cssValue("--color-status-neutral-on-fill")}`;
+  const badge = `background:${cssValue("--color-v5-status-ok")};color:${cssValue("--color-v5-canvas")}`;
   results.forEach((result) => {
     if (result.ok) console.log(`%c PASS %c ${result.name}`, badge, "");
     else console.error(`FAIL ${result.name}: ${result.error}`);

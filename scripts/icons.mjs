@@ -31,7 +31,7 @@ const page = await browser.newPage();
 
 const raster = async (size) => {
   await page.setViewportSize({ width: size, height: size });
-  await page.setContent(`<!doctype html><style>${themeCss}html,body{margin:0;background:var(--terminal)}img{display:block;width:${size}px;height:${size}px}</style><img src="${dataUrl}">`);
+  await page.setContent(`<!doctype html><style>${themeCss}html,body{margin:0;background:var(--color-terminal-bg)}img{display:block;width:${size}px;height:${size}px}</style><img src="${dataUrl}">`);
   await page.locator("img").waitFor();
   return page.screenshot({ type: "png", clip: { x: 0, y: 0, width: size, height: size } });
 };
@@ -77,16 +77,16 @@ await page.setViewportSize({ width: 1200, height: 630 });
 await page.setContent(`<!doctype html><style>
 ${fontCss}
 ${themeCss}
-html,body{margin:0;width:1200px;height:630px;background:var(--terminal);color:var(--foreground);font-family:"SauceCodePro NFM",monospace;overflow:hidden}
+html,body{margin:0;width:1200px;height:630px;background:var(--color-terminal-bg);color:var(--color-v5-text);font-family:"SauceCodePro NFM",monospace;overflow:hidden}
 .card{position:relative;width:1200px;height:630px;display:flex;flex-direction:column;justify-content:center;padding:0 96px;box-sizing:border-box}
-.bar{position:absolute;top:0;left:0;right:0;height:34px;background:var(--chrome-alt);border-bottom:1px solid var(--border-active);display:flex;align-items:center;padding:0 16px;gap:18px;font-size:16px;color:var(--muted)}
-.bar b{color:var(--prose);background:var(--selection);padding:0 10px;height:34px;line-height:34px;font-weight:400}
-.mark{font-size:128px;font-weight:700;color:var(--foreground-bright);letter-spacing:-0.02em;line-height:1}
-.mark span{color:var(--focus)}
-.name{margin-top:26px;font-size:34px;color:var(--foreground)}
-.tag{margin-top:10px;font-size:24px;color:var(--muted)}
-.prompt{position:absolute;left:96px;bottom:54px;font-size:22px;color:var(--muted)}
-.prompt i{font-style:normal;color:var(--foreground-bright)}
+.bar{position:absolute;top:0;left:0;right:0;height:34px;background:var(--color-v5-panel);border-bottom:1px solid var(--color-v5-active);display:flex;align-items:center;padding:0 16px;gap:18px;font-size:16px;color:var(--color-v5-subtle)}
+.bar b{color:var(--color-v5-heading);background:var(--color-v5-selection);padding:0 10px;height:34px;line-height:34px;font-weight:400}
+.mark{font-size:128px;font-weight:700;color:var(--color-v5-bright);letter-spacing:-0.02em;line-height:1}
+.mark span{color:var(--color-v5-focus)}
+.name{margin-top:26px;font-size:34px;color:var(--color-v5-text)}
+.tag{margin-top:10px;font-size:24px;color:var(--color-v5-subtle)}
+.prompt{position:absolute;left:96px;bottom:54px;font-size:22px;color:var(--color-v5-subtle)}
+.prompt i{font-style:normal;color:var(--color-v5-bright)}
 </style><div class="card"><div class="bar"><b>1:home</b><span>2:writing</span><span>3:projects</span><span>4:photography</span><span>5:books</span><span>6:elsewhere</span><span>7:about</span></div>
 <div class="mark">j3w1<span>-i3</span></div><div class="name">${cardName}</div><div class="tag">a working i3 window manager, in the browser · ${cardHost}</div>
 <div class="prompt"><i>j3w1@manjaro</i> ~ $ whoami</div></div>`);

@@ -4,7 +4,7 @@
    here owns state. installChrome returns the function that removes them all,
    so a restart in place never stacks a second set. */
 
-import { listen, rafBatch } from "./dom.js?v=20261014";
+import { listen, rafBatch } from "./dom.js?v=20261225";
 
 export const installChrome = ({ wm, windows, renderer, restoreFocus, isBlocked, onResize, root, power }) => {
   const cleanup = [];

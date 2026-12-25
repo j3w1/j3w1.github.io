@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "theme": "j3w1-theme",
-  "version": "1.1.0",
-  "ref": "v1.1.0",
-  "revision": "7d1389ed11dbca002e9d77f378d8c3a516770620",
+  "version": "5.0.0",
+  "ref": "f5794f408e3853116ef067076d2b7cb164acf989",
+  "revision": "f5794f408e3853116ef067076d2b7cb164acf989",
   "profile": "default",
   "integration": {
-    "id": "j3w1-site-legacy-css-vars",
-    "version": "2",
+    "id": "j3w1-site-css-vars",
+    "version": "3",
     "kind": "css-vars"
   },
-  "resolvedAt": "2026-09-23T17:36:24.038Z",
+  "resolvedAt": "2026-12-25T05:10:49.837Z",
   "exports": {
-    "exports/tokens.css": "sha256-Xtd/k0yv0Dvx4oznpb29MfqOqufhWgNT9NTk1QELhDU="
+    "exports/tokens.css": "sha256-XmYaGcCdlop8WdlEpWYwXkNRXw6SocUToOnnYwPSWic="
   },
   "components": [],
   "deviations": []
