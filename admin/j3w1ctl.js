@@ -9,7 +9,7 @@ import { IMAGE_ACCEPT, IMAGE_LIMITS, generatedImageBytes, normalizePhotograph } 
    photograph, so it is fetched on first use rather than with the editor. */
 let blobClient = null;
 const uploadPrivateBlob = async (...args) => {
-  blobClient ??= import("/admin/j3w1ctl-blob-client.js?v=20260831").then((module) => module.upload);
+  blobClient ??= import("/admin/j3w1ctl-blob-client.js?v=20261225").then((module) => module.upload);
   return (await blobClient)(...args);
 };
 

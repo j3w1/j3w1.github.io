@@ -4813,7 +4813,7 @@ function isNodeProcess() {
   return false;
 }
 
-// node_modules/@vercel/blob/dist/chunk-YYMLUMXS.js
+// node_modules/@vercel/blob/dist/chunk-VIBDXTF6.js
 var import_is_buffer = __toESM(require_is_buffer(), 1);
 
 // node_modules/@vercel/blob/dist/stream-browser.js
@@ -4825,14 +4825,14 @@ var Readable = {
   }
 };
 
-// node_modules/@vercel/blob/dist/chunk-YYMLUMXS.js
+// node_modules/@vercel/blob/dist/chunk-VIBDXTF6.js
 var import_oidc = __toESM(require_index_browser(), 1);
 var import_async_retry = __toESM(require_lib(), 1);
 
 // node_modules/@vercel/blob/dist/undici-browser.js
 var fetch2 = globalThis.fetch.bind(globalThis);
 
-// node_modules/@vercel/blob/dist/chunk-YYMLUMXS.js
+// node_modules/@vercel/blob/dist/chunk-VIBDXTF6.js
 var import_throttleit = __toESM(require_throttleit(), 1);
 var import_throttleit2 = __toESM(require_throttleit(), 1);
 var supportsNewBlobFromArrayBuffer = new Promise((resolve) => {
@@ -5057,13 +5057,16 @@ var supportsRequestStreams = (() => {
   }).headers.has("Content-Type");
   return duplexAccessed && !hasContentType;
 })();
-function getApiUrl(pathname = "") {
-  let baseUrl = null;
+function getApiUrlOverride() {
   try {
-    baseUrl = process.env.VERCEL_BLOB_API_URL || process.env.NEXT_PUBLIC_VERCEL_BLOB_API_URL;
+    return process.env.VERCEL_BLOB_API_URL || process.env.NEXT_PUBLIC_VERCEL_BLOB_API_URL || null;
   } catch {
+    return null;
   }
-  return `${baseUrl || defaultVercelBlobApiUrl}${pathname}`;
+}
+function getApiUrl(pathname = "") {
+  var _a3;
+  return `${(_a3 = getApiUrlOverride()) != null ? _a3 : defaultVercelBlobApiUrl}${pathname}`;
 }
 var TEXT_ENCODER = typeof TextEncoder === "function" ? new TextEncoder() : null;
 function computeBodyLength(body) {
@@ -5396,7 +5399,7 @@ var BlobPreconditionFailedError = class extends BlobError {
     super("Precondition failed: ETag mismatch.");
   }
 };
-var BLOB_API_VERSION = 12;
+var BLOB_API_VERSION = 13;
 function getApiVersion() {
   let versionOverride = null;
   try {
@@ -5682,8 +5685,20 @@ var putOptionHeaderMap = {
   allowOverwrite: "x-allow-overwrite",
   contentType: "x-content-type",
   access: "x-vercel-blob-access",
-  ifMatch: "x-if-match"
+  ifMatch: "x-if-match",
+  ttlDays: "x-ttl-days"
 };
+function toPutBlobResult(response) {
+  return {
+    url: response.url,
+    downloadUrl: response.downloadUrl,
+    pathname: response.pathname,
+    contentType: response.contentType,
+    contentDisposition: response.contentDisposition,
+    etag: response.etag,
+    ...response.expiresAt && { expiresAt: new Date(response.expiresAt) }
+  };
+}
 function createPutHeaders(allowedOptions, options) {
   const headers = {};
   headers[putOptionHeaderMap.access] = options.access;
@@ -5709,6 +5724,9 @@ function createPutHeaders(allowedOptions, options) {
   }
   if (allowedOptions.includes("cacheControlMaxAge") && options.cacheControlMaxAge !== void 0) {
     headers[putOptionHeaderMap.cacheControlMaxAge] = options.cacheControlMaxAge.toString();
+  }
+  if (allowedOptions.includes("ttlDays") && options.ttlDays !== void 0) {
+    headers[putOptionHeaderMap.ttlDays] = options.ttlDays.toString();
   }
   return headers;
 }
@@ -5797,7 +5815,7 @@ async function completeMultipartUpload({
       options
     );
     debug("mpu: complete", response);
-    return response;
+    return toPutBlobResult(response);
   } catch (error) {
     if (error instanceof TypeError && (error.message === "Failed to fetch" || error.message === "fetch failed")) {
       throw new BlobServiceNotAvailable();
@@ -6278,14 +6296,7 @@ function createPutMethod({
         },
         optionsWithPresignedUrlPayload
       );
-      return {
-        url: response2.url,
-        downloadUrl: response2.downloadUrl,
-        pathname: response2.pathname,
-        contentType: response2.contentType,
-        contentDisposition: response2.contentDisposition,
-        etag: response2.etag
-      };
+      return toPutBlobResult(response2);
     }
     if (options.multipart === true) {
       return uncontrolledMultipartUpload(
@@ -6310,14 +6321,7 @@ function createPutMethod({
         onUploadProgress
       }
     );
-    return {
-      url: response.url,
-      downloadUrl: response.downloadUrl,
-      pathname: response.pathname,
-      contentType: response.contentType,
-      contentDisposition: response.contentDisposition,
-      etag: response.etag
-    };
+    return toPutBlobResult(response);
   };
 }
 var MAX_PRESIGN_CACHE_CONTROL_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
@@ -6339,10 +6343,11 @@ function createPutExtraChecks(methodName) {
       // @ts-expect-error -- Runtime check for DX.
       options.addRandomSuffix !== void 0 || // @ts-expect-error -- Runtime check for DX.
       options.allowOverwrite !== void 0 || // @ts-expect-error -- Runtime check for DX.
-      options.cacheControlMaxAge !== void 0
+      options.cacheControlMaxAge !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ttlDays !== void 0
     ) {
       throw new BlobError(
-        `${methodName} doesn't allow \`addRandomSuffix\`, \`cacheControlMaxAge\` or \`allowOverwrite\`. Configure these options at the server side when generating client tokens.`
+        `${methodName} doesn't allow \`addRandomSuffix\`, \`cacheControlMaxAge\`, \`allowOverwrite\` or \`ttlDays\`. Configure these options at the server side when generating client tokens.`
       );
     }
   };
@@ -6384,10 +6389,11 @@ var upload = createPutMethod({
       options.addRandomSuffix !== void 0 || // @ts-expect-error -- Runtime check for DX.
       options.allowOverwrite !== void 0 || // @ts-expect-error -- Runtime check for DX.
       options.cacheControlMaxAge !== void 0 || // @ts-expect-error -- Runtime check for DX.
-      options.ifMatch !== void 0
+      options.ifMatch !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ttlDays !== void 0
     ) {
       throw new BlobError(
-        "client/`upload` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite` or `ifMatch`. Configure these options at the server side when generating client tokens."
+        "client/`upload` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite`, `ifMatch` or `ttlDays`. Configure these options at the server side when generating client tokens."
       );
     }
   },
@@ -6415,10 +6421,11 @@ var uploadPresigned = createPutMethod({
       options.addRandomSuffix !== void 0 || // @ts-expect-error -- Runtime check for DX.
       options.allowOverwrite !== void 0 || // @ts-expect-error -- Runtime check for DX.
       options.cacheControlMaxAge !== void 0 || // @ts-expect-error -- Runtime check for DX.
-      options.ifMatch !== void 0
+      options.ifMatch !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ttlDays !== void 0
     ) {
       throw new BlobError(
-        "client/`uploadPresigned` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite` or `ifMatch`. Configure these options at the server side when generating presigned URLs."
+        "client/`uploadPresigned` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite`, `ifMatch` or `ttlDays`. Configure these options at the server side when generating presigned URLs."
       );
     }
   },
