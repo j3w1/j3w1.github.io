@@ -210,7 +210,7 @@ export const parityProblems = async (repoRoot, site) => {
   expect("site.webmanifest background_color", manifest.background_color, site.site.themeColor);
 
   const tokens = parseDefaultProperties(await fs.readFile(path.join(repoRoot, THEME_VENDOR_FILE)));
-  expect("theme canvas (--color-surface-canvas)", tokens.get("--color-surface-canvas"), site.site.themeColor);
+  expect("theme canvas (--color-v5-canvas)", tokens.get("--color-v5-canvas"), site.site.themeColor);
   return problems;
 };
 

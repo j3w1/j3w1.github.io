@@ -8,7 +8,6 @@ import {
   buildThemeCss,
   INTEGRATION_ID,
   INTEGRATION_VERSION,
-  LEGACY_THEME_MAP,
   parseDefaultColorProperties,
   parseDefaultProperties,
   THEME_END,
@@ -28,60 +27,17 @@ const read = (...parts) => fs.readFile(path.join(repoRoot, ...parts));
 
 /* The pin. Bumping the theme means changing these four values together with
    theme.lock.json and the vendored export, then reviewing the diff below. */
-const EXPECTED_VERSION = "1.1.0";
-const EXPECTED_REF = "v1.1.0";
-const EXPECTED_REVISION = "7d1389ed11dbca002e9d77f378d8c3a516770620";
-const EXPECTED_DIGEST = "sha256-Xtd/k0yv0Dvx4oznpb29MfqOqufhWgNT9NTk1QELhDU=";
-
-/* The legacy aliases as v0.1.0 resolved them. v1.1.0 (D-023, True Black /
-   Rose) changes exactly three surfaces; everything else the site names is
-   unchanged, and the test below proves it. */
-const V0_1_0_VALUES = {
-  "--desktop": "#000000",
-  "--terminal": "#0c0909",
-  "--chrome": "#100909",
-  "--chrome-alt": "#1c0a09",
-  "--surface": "#160b0b",
-  "--surface-raised": "#241010",
-  "--selection": "#911410",
-  "--selection-dark": "#630f0d",
-  "--selection-soft": "#420f0c",
-  "--button": "#871f19",
-  "--focus": "#e53935",
-  "--focus-dim": "#dc282e",
-  "--foreground": "#e99499",
-  "--foreground-bright": "#ffa2a7",
-  "--prose": "#f4eeee",
-  "--muted": "#bd787d",
-  "--quiet": "#ad7175",
-  "--inactive": "#7d1310",
-  "--border": "#531310",
-  "--border-strong": "#9e231f",
-  "--border-active": "#e53935",
-  "--color0": "#0c0909",
-  "--color1": "#c81a1a",
-  "--color2": "#bd787d",
-  "--color3": "#d4868b",
-  "--color4": "#8c1212",
-  "--color5": "#f73f35",
-  "--color6": "#9e474a",
-  "--color7": "#ffa2a7",
-  "--color8": "#7d1310",
-  "--color9": "#ab1612",
-  "--color10": "#ad2721",
-  "--color11": "#b37175",
-  "--color12": "#871f19",
-  "--color13": "#e82132",
-  "--color14": "#e0292f",
-  "--color15": "#a3676b",
-};
+const EXPECTED_VERSION = "5.0.0";
+const EXPECTED_REF = "v5.0.0";
+const EXPECTED_REVISION = "5b5c91cc4a06406829b42690b8e9cb3ff86d3b97";
+const EXPECTED_DIGEST = "sha256-XmYaGcCdlop8WdlEpWYwXkNRXw6SocUToOnnYwPSWic=";
 
 const declarations = (css) => new Map(
   [...css.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);\s*$/gm)]
     .map((match) => [match[1], match[2]]),
 );
 
-test("theme.lock.json pins the approved v1.1.0 CSS-variable integration", async () => {
+test("theme.lock.json pins the approved 5.0.0 CSS-variable integration", async () => {
   const lock = JSON.parse(await read(THEME_LOCK_FILE));
   assert.doesNotThrow(() => validateThemeLock(lock));
   assert.equal(lock.version, EXPECTED_VERSION);
@@ -104,62 +60,57 @@ test("the vendored export has the published digest", async () => {
   assert.equal(themeDigest(vendor), EXPECTED_DIGEST);
 });
 
-test("the default profile changes exactly the three True Black / Rose surfaces", async () => {
+test("the default profile reads @layer j3.tokens :root and emits only canonical v5 tokens", async () => {
   const lock = JSON.parse(await read(THEME_LOCK_FILE));
   const vendor = await read(...THEME_VENDOR_FILE.split("/"));
+  const vendorText = vendor.toString("utf8");
   const parsed = parseDefaultProperties(vendor);
-  /* The heritage profile keeps the old canvas; the parser must never read a
-     profile block as if it were the default. */
-  assert.equal(parsed.get("--color-surface-canvas"), "#000000");
+  /* Responsive @media :root overrides must never overwrite the default :root values. */
   assert.ok(
-    vendor.toString("utf8").includes("[data-profile=\"heritage-ansi\"]") &&
-      vendor.toString("utf8").includes("--color-surface-canvas: #0c0909"),
-    "fixture must exercise a profile override of surface.canvas",
+    vendorText.includes("@layer j3.tokens") &&
+      vendorText.includes("@media (width > 1440px)") &&
+      vendorText.includes("--measure: 80ch;") &&
+      vendorText.includes("--hair: calc(1px / 2);"),
+    "fixture must exercise @layer j3.tokens and @media :root overrides",
   );
+  assert.equal(parsed.get("--color-v5-canvas"), "#000000");
+  assert.equal(parsed.get("--measure"), "72ch");
+  assert.equal(parsed.get("--hair"), "1px");
 
   const generated = buildThemeCss(vendor, lock);
   const mapped = declarations(generated);
-  assert.equal(LEGACY_THEME_MAP.length, 37);
-  assert.equal(mapped.size, LEGACY_THEME_MAP.length + THEME_PASSTHROUGH.length);
+  assert.equal(mapped.size, THEME_PASSTHROUGH.length);
   assert.ok(Buffer.byteLength(generated, "utf8") < 3072, "generated block must stay below 3 KiB");
-  assert.equal(mapped.has("--xbg"), false);
-  assert.equal(mapped.has("--xfg"), false);
-
-  const changes = Object.entries(V0_1_0_VALUES)
-    .filter(([name, before]) => mapped.get(name) !== before)
-    .map(([name, before]) => ({ name, before, after: mapped.get(name) }));
-  assert.deepEqual(changes, [
-    { name: "--terminal", before: "#0c0909", after: "#000000" },
-    { name: "--chrome", before: "#100909", after: "#090707" },
-    { name: "--surface", before: "#160b0b", after: "#100c0c" },
-  ]);
+  for (const retired of [
+    "--xbg",
+    "--xfg",
+    "--desktop",
+    "--terminal",
+    "--color0",
+    "--color-surface-canvas",
+    "--color-text-link",
+  ]) {
+    assert.equal(mapped.has(retired), false, retired + " must not be emitted");
+  }
 });
 
-test("the pass-through copies roles and scales under their canonical names", async () => {
+test("the pass-through copies canonical v5 roles and scales under their own names", async () => {
   const lock = JSON.parse(await read(THEME_LOCK_FILE));
   const vendor = await read(...THEME_VENDOR_FILE.split("/"));
   const mapped = declarations(buildThemeCss(vendor, lock));
-  /* Roles only: the theme marks its primitives inspection-only. The ANSI slots
-     come from the terminal roles, which carry the same heritage values. */
-  for (const [legacy, token] of LEGACY_THEME_MAP) {
-    assert.doesNotMatch(token, /^--color-primitive-/, legacy + " maps to a primitive");
-  }
+  /* Roles only: the theme marks its primitives inspection-only. */
   for (const token of THEME_PASSTHROUGH) {
     assert.doesNotMatch(token, /^--color-primitive-/, token + " is a primitive");
     assert.ok(mapped.has(token), token + " missing from the generated block");
   }
-  /* D-024: links are the strong red with a persistent underline. */
-  assert.equal(mapped.get("--color-text-link"), "#f73f35");
-  assert.equal(mapped.get("--color-text-link-underline"), "#dc282e");
-  assert.equal(mapped.get("--color-text-link-hover"), "#f4eeee");
-  assert.equal(mapped.get("--color-surface-backdrop"), "rgb(0 0 0 / 65%)");
-  assert.equal(mapped.get("--focus-ring"), "1px dashed #e53935");
-  assert.equal(mapped.get("--focus-ring-container"), "2px solid #ffa2a7");
-  assert.equal(mapped.get("--z-skip-link"), "1000");
-  /* The i3 metrics the site keeps as literals agree with the theme's scale. */
-  assert.equal(mapped.get("--font-size-terminal"), "13px");
-  assert.equal(mapped.get("--font-size-ui-lg"), "14px");
-  assert.equal(mapped.get("--font-size-ui-md"), "13px");
+  assert.equal(mapped.get("--color-v5-canvas"), "#000000");
+  assert.equal(mapped.get("--color-v5-link"), "#f73f35");
+  assert.equal(mapped.get("--color-v5-heading"), "#f4eeee");
+  assert.equal(mapped.get("--color-v5-backdrop"), "rgb(0 0 0 / 65%)");
+  assert.equal(mapped.get("--color-v5-focus"), "#e53935");
+  assert.equal(mapped.get("--color-v5-bright"), "#ffa2a7");
+  assert.equal(mapped.get("--v5-type-font-lead"), "0.874999rem");
+  assert.equal(mapped.get("--v5-type-font-panel"), "0.8125rem");
 });
 
 test("site.css commits the current generated block and keeps host variables authored", async () => {
@@ -184,10 +135,7 @@ test("site.css commits the current generated block and keeps host variables auth
     assert.ok(authored.includes(line), "hand-authored root is missing " + line);
   }
   /* Nothing the generator owns may be re-declared by hand. */
-  for (const [legacy] of LEGACY_THEME_MAP) {
-    assert.doesNotMatch(authored, new RegExp("^\\s*" + legacy + ":", "m"), legacy + " is authored twice");
-  }
-  assert.doesNotMatch(authored, /^\s*--color-/m, "theme tokens must come from the generated block");
+  assert.doesNotMatch(authored, /^\s*--(?:color|v5)-/m, "theme tokens must come from the generated block");
 });
 
 /* Every colour the site paints resolves through the generated block. A literal
@@ -256,11 +204,11 @@ test("the updater dereferences annotated tags to commits", async () => {
     });
   };
   assert.equal(
-    await resolveThemeRevision(EXPECTED_REF, { fetchImpl }),
+    await resolveThemeRevision("v5.0.0", { fetchImpl }),
     EXPECTED_REVISION,
   );
   assert.equal(requested.length, 2);
-  assert.match(requested[0], /\/git\/ref\/tags\/v1\.1\.0$/);
+  assert.match(requested[0], /\/git\/ref\/tags\/v5\.0\.0$/);
   assert.match(requested[1], new RegExp("/git/tags/" + tagObject + "$"));
 });
 

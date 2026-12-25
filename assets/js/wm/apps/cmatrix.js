@@ -2,8 +2,8 @@
    Renders a single static frame under prefers-reduced-motion and stops entirely
    while the tab is hidden. */
 
-import { element, listen } from "../dom.js?v=20261014";
-import { media } from "../session.js?v=20261014";
+import { element, listen } from "../dom.js?v=20261225";
+import { media } from "../session.js?v=20261225";
 
 const GLYPHS = "アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789j3w1";
 
@@ -22,12 +22,12 @@ const withAlpha = (hex, alpha) => {
 };
 
 const readPalette = () => {
-  const ground = cssValue("--terminal");
+  const ground = cssValue("--color-terminal-bg");
   return {
     ground,
     trail: withAlpha(ground, 0.09),
-    head: cssValue("--foreground-bright"),
-    tail: cssValue("--selection"),
+    head: cssValue("--color-v5-bright"),
+    tail: cssValue("--color-v5-selection"),
   };
 };
 

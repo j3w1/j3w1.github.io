@@ -196,7 +196,7 @@ test("the desktop defaults to a black wallpaper carrying the j3w1-i3 wordmark", 
 
   assert.match(defaults, /WALLPAPERS = Object\.freeze\(\["black"/, "black must be the first, default wallpaper");
   assert.match(defaults, /wallpaper: WALLPAPERS\[0\]/, "the default state must use it");
-  assert.match(css, /\.wallpaper \{[^}]*background: var\(--desktop\)/, "the base wallpaper must be plain black");
+  assert.match(css, /\.wallpaper \{[^}]*background: var\(--color-v5-canvas\)/, "the base wallpaper must be plain black");
   assert.match(css, /content: "j3w1-i3"/, "the wordmark must be drawn on the wallpaper");
   assert.doesNotMatch(css, /data-wallpaper="carbon"/, "the retired wallpaper must be gone");
 

@@ -3,11 +3,9 @@
    serves the generated site.css verbatim and generation/checking never needs
    the network.
 
-   Two groups are written into one :root block. The legacy aliases are the
-   site's historical variable names bridged to the approved default profile;
-   the pass-through copies a curated set of the theme's own role and scale
-   tokens under their canonical names, so the stylesheets can speak the
-   theme's vocabulary without inventing new short names. */
+   A curated set of the theme's canonical v5 role and scale tokens is written
+   into one :root block under their own names, so the stylesheets speak the
+   theme's vocabulary directly without legacy aliases or invented names. */
 
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
@@ -19,84 +17,56 @@ export const THEME_VENDOR_FILE = "vendor/j3w1-theme/exports/tokens.css";
 export const THEME_START = "/* @generated-theme:start */";
 export const THEME_END = "/* @generated-theme:end */";
 
-export const INTEGRATION_ID = "j3w1-site-legacy-css-vars";
-/* Version 2 added the canonical pass-through group to the generated block. */
-export const INTEGRATION_VERSION = "2";
+export const INTEGRATION_ID = "j3w1-site-css-vars";
+/* Version 3 drops the 4.x legacy aliases and emits canonical v5 tokens only. */
+export const INTEGRATION_VERSION = "3";
 
 export const THEME_TAG_PATTERN = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 export const THEME_REVISION_PATTERN = /^[0-9a-f]{40}$/;
 
-/* The consumer-owned bridge from the site's historical variable names to the
-   approved default profile. Its provenance is
-   j3w1/theme references/j3w1-web/mapping.json at the pinned revision, with one
-   correction: mapping.json points the sixteen ANSI slots at primitives, which
-   the theme marks inspection-only, so they map to the eligible
-   color.terminal.ansi.* roles instead (the same heritage values, byte for
-   byte). */
-export const LEGACY_THEME_MAP = [
-  ["--desktop", "--color-surface-desktop"],
-  ["--terminal", "--color-surface-canvas"],
-  ["--chrome", "--color-surface-chrome"],
-  ["--chrome-alt", "--color-surface-chrome-alt"],
-  ["--surface", "--color-surface-default"],
-  ["--surface-raised", "--color-surface-raised"],
-  ["--selection", "--color-interaction-selection-bg"],
-  ["--selection-dark", "--color-interaction-hover-bg-strong"],
-  ["--selection-soft", "--color-interaction-selection-inactive-bg"],
-  ["--button", "--color-action-primary-bg"],
-  ["--focus", "--color-interaction-focus-ring"],
-  ["--focus-dim", "--color-text-link-underline"],
-  ["--foreground", "--color-text-default"],
-  ["--foreground-bright", "--color-text-bright"],
-  ["--prose", "--color-text-prose"],
-  ["--muted", "--color-text-muted"],
-  ["--quiet", "--color-text-subtle"],
-  ["--inactive", "--color-border-disabled"],
-  ["--border", "--color-border-default"],
-  ["--border-strong", "--color-border-strong"],
-  ["--border-active", "--color-border-active"],
-  ...Array.from({ length: 16 }, (_, index) => [
-    "--color" + index,
-    "--color-terminal-ansi-" + index,
-  ]),
-];
-
-/* Theme tokens copied under their own names. Roles and scales only: the
-   primitives (--color-primitive-*) are exposed by the theme for inspection,
-   never for consumption. */
+/* Theme tokens copied under their own canonical v5 names. Roles and scales
+   only: the primitives (--color-primitive-*) are exposed by the theme for
+   inspection, never for consumption. */
 export const THEME_PASSTHROUGH = Object.freeze([
-  "--color-text-link",
-  "--color-text-link-hover",
-  "--color-text-link-underline",
-  "--color-text-disabled",
-  "--color-border-divider",
-  "--color-border-overlay",
-  "--color-surface-backdrop",
-  "--color-interaction-marquee",
-  "--color-interaction-focus-ring-container",
-  "--color-interaction-disabled-bg",
-  "--color-status-danger-fill",
-  "--color-status-danger-on-fill",
-  "--color-status-neutral-fill",
-  "--color-status-neutral-on-fill",
-  "--color-status-success-text",
-  "--color-status-warning-text",
-  "--focus-ring",
-  "--focus-ring-container",
-  "--focus-offset",
-  "--focus-offset-container",
-  "--shadow-floating",
-  "--z-raised",
-  "--z-skip-link",
-  "--font-size-ui-sm",
-  "--font-size-ui-md",
-  "--font-size-ui-lg",
-  "--font-size-reading",
-  "--font-size-terminal",
-  "--font-size-caption",
-  "--font-size-h1",
-  "--font-size-h2",
-  "--motion-duration-base",
+  "--color-v5-canvas",
+  "--color-terminal-bg",
+  "--color-v5-raised",
+  "--color-v5-strip",
+  "--color-v5-panel",
+  "--color-v5-selection",
+  "--color-v5-on-hover",
+  "--color-v5-selection-inactive",
+  "--color-v5-primary",
+  "--color-v5-primary-hover",
+  "--color-v5-control",
+  "--color-v5-focus",
+  "--color-v5-active",
+  "--color-v5-accent",
+  "--color-v5-link",
+  "--color-v5-text",
+  "--color-v5-bright",
+  "--color-v5-heading",
+  "--color-v5-optical-white",
+  "--color-v5-subtle",
+  "--color-v5-hint",
+  "--color-v5-edge",
+  "--color-v5-disabled-border",
+  "--color-v5-divider",
+  "--color-v5-line",
+  "--color-v5-structure",
+  "--color-v5-backdrop",
+  "--color-v5-media-scrim",
+  "--color-v5-danger-fill",
+  "--color-v5-status-quiet",
+  "--color-v5-status-ok",
+  "--color-v5-status-warn",
+  "--v5-type-font-ui",
+  "--v5-type-font-panel",
+  "--v5-type-font-lead",
+  "--v5-type-font-h3",
+  "--v5-type-font-caption",
+  "--v5-type-font-h1",
+  "--v5-type-font-h2",
 ]);
 
 const DIGEST_PATTERN = /^sha256-[A-Za-z0-9+/]+={0,2}$/;
@@ -190,19 +160,51 @@ export const validateThemeLock = (lock) => {
   return lock;
 };
 
-/* Every custom property declared in the default profile's :root block. Profile
-   overrides ([data-profile="…"]) are deliberately not read. */
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+const findMatchingBrace = (source, openIndex) => {
+  let depth = 0;
+  for (let index = openIndex; index < source.length; index += 1) {
+    if (source[index] === "{") depth += 1;
+    else if (source[index] === "}") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+};
+
+const collectDefaultRoots = (source, roots) => {
+  let index = 0;
+  while (index < source.length) {
+    const open = source.indexOf("{", index);
+    if (open === -1) break;
+    const close = findMatchingBrace(source, open);
+    invariant(close > open, "vendored tokens.css has an unterminated default :root block");
+    const rawPrelude = source.slice(index, open);
+    const prelude = rawPrelude.slice(rawPrelude.lastIndexOf(";") + 1).trim();
+    const body = source.slice(open + 1, close);
+    if (/^@layer\s+j3\.tokens$/i.test(prelude)) {
+      collectDefaultRoots(body, roots);
+    } else if (prelude === ":root") {
+      roots.push(body);
+    }
+    /* Ignore @media blocks, other @-rules, and [data-profile="…"] overrides. */
+    index = close + 1;
+  }
+};
+
+/* Every custom property declared in the default profile's :root block,
+   whether top-level or nested directly inside @layer j3.tokens. Responsive
+   @media overrides and profile overrides ([data-profile="…"]) are ignored. */
 export const parseDefaultProperties = (css) => {
-  const source = normalizeThemeText(css);
-  const roots = [...source.matchAll(/(?:^|\n):root\s*\{/g)];
+  const source = stripComments(normalizeThemeText(css));
+  const roots = [];
+  collectDefaultRoots(source, roots);
   invariant(roots.length === 1, "vendored tokens.css must contain exactly one default :root block");
-  const open = source.indexOf("{", roots[0].index);
-  const close = source.indexOf("}", open + 1);
-  invariant(close > open, "vendored tokens.css has an unterminated default :root block");
 
   const properties = new Map();
-  const body = source.slice(open + 1, close);
-  for (const match of body.matchAll(/^\s*(--[a-z0-9-]+)\s*:\s*([^;]+);\s*$/gm)) {
+  for (const match of roots[0].matchAll(/^\s*(--[a-z0-9-]+)\s*:\s*([^;]+);\s*$/gm)) {
     const [, name, rawValue] = match;
     invariant(!properties.has(name), "vendored default profile repeats " + name);
     properties.set(name, rawValue.trim());
@@ -230,13 +232,6 @@ export const buildThemeCss = (vendorCss, lock) => {
   );
 
   const properties = parseDefaultProperties(vendorCss);
-  const aliases = LEGACY_THEME_MAP.map(([legacy, token]) => {
-    const value = properties.get(token);
-    invariant(value !== undefined, "vendored default profile is missing " + token);
-    invariant(!token.startsWith("--color-primitive-"), legacy + " maps to a primitive, not a role");
-    invariant(HEX_PATTERN.test(value), token + " must resolve to a lowercase six-digit hex colour");
-    return "  " + legacy + ": " + value + ";";
-  });
   const passthrough = THEME_PASSTHROUGH.map((token) => {
     const value = properties.get(token);
     invariant(value !== undefined, "vendored default profile is missing " + token);
@@ -253,9 +248,6 @@ export const buildThemeCss = (vendorCss, lock) => {
     THEME_START,
     "/* j3w1-theme " + lock.ref + "/" + lock.profile + "; generated by scripts/generate.mjs. */",
     ":root {",
-    "  /* legacy aliases (references/j3w1-web/mapping.json; ANSI slots via terminal roles) */",
-    ...aliases,
-    "  /* pass-through, canonical names */",
     ...passthrough,
     "}",
     THEME_END,
@@ -288,8 +280,7 @@ export const themeGenerator = {
     const target = path.join(repoRoot, "assets/css/site.css");
     const current = await fs.readFile(target, "utf8");
     const next = replaceThemeBlock(current, generated);
-    const summary = LEGACY_THEME_MAP.length + " aliases + " + THEME_PASSTHROUGH.length +
-      " tokens from " + lock.ref;
+    const summary = THEME_PASSTHROUGH.length + " tokens from " + lock.ref;
     if (next === normalizeThemeText(current)) return summary;
     if (check) throw new Error("stale: assets/css/site.css — run npm run generate");
     await fs.writeFile(target, next);
