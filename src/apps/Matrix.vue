@@ -10,6 +10,7 @@ const pick = () => G[Math.floor(Math.random() * G.length)];
 let raf = 0;
 let seen = null;
 let last = 0;
+let onVis = null;
 
 onMounted(() => {
   const c = el.value.getContext("2d");
@@ -17,6 +18,7 @@ onMounted(() => {
   const tone = (n) => css.getPropertyValue(n).trim();
   let rows = [];
   const draw = (ts = 0) => {
+    if (!el.value) return;
     if (!calm.value && ts - last < 33) {
       raf = requestAnimationFrame(draw);
       return;
@@ -37,6 +39,13 @@ onMounted(() => {
     });
     if (!calm.value && !document.hidden) raf = requestAnimationFrame(draw);
   };
+  onVis = () => {
+    if (!document.hidden && !calm.value && el.value?.width) {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    }
+  };
+  document.addEventListener("visibilitychange", onVis);
   seen = new ResizeObserver(() => {
     cancelAnimationFrame(raf);
     const b = el.value?.parentElement;
@@ -52,6 +61,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf);
   seen?.disconnect();
+  if (onVis) document.removeEventListener("visibilitychange", onVis);
 });
 </script>
 <template>

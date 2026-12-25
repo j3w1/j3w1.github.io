@@ -111,7 +111,7 @@ const onKey = (e) => {
       <J3ScrollArea class="wm-scroll wm-ranger-col wm-ranger-prev" label="Preview">
         <ul v-if="preview.kind === 'dir'"><li v-for="n in preview.items" :key="n">{{ n }}</li></ul>
         <figure v-else-if="preview.kind === 'image'" class="wm-ranger-img">
-          <img :src="preview.img.thumb || preview.img.src" :alt="preview.img.alt || ''">
+          <img :src="preview.img.thumbnailSrc || preview.img.src" :alt="preview.img.alt || ''">
           <figcaption>{{ preview.img.caption || preview.img.alt || "" }}</figcaption>
         </figure>
         <pre v-else class="wm-ranger-text">{{ preview.text }}</pre>

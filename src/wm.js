@@ -172,6 +172,15 @@ const pruneExtra = () => {
   extraWorkspaces.value = extraWorkspaces.value.filter((e) => {
     const keep = e.key === active.value || (S.workspaces[e.key] && tree.allIds(S.workspaces[e.key]).length > 0);
     if (!keep) {
+      const dead = S.workspaces[e.key];
+      if (dead?.killed?.length) {
+        for (const id of dead.killed) {
+          const home = windows[id]?.homeWs;
+          if (home && S.workspaces[home] && !S.workspaces[home].killed.includes(id)) {
+            S.workspaces[home].killed.push(id);
+          }
+        }
+      }
       delete S.workspaces[e.key];
       delete workspaceLabels[e.key];
     }
@@ -432,6 +441,7 @@ export const route = () => {
     return;
   }
   const r = parseRoute(location.hash);
+  let focusedEntry = false;
   if (r.workspace && ["writing", "books", "photography"].includes(r.workspace)) {
     if (r.slug) {
       selectedSlugs[r.workspace] = r.slug;
@@ -442,9 +452,18 @@ export const route = () => {
             ? "photography-viewer"
             : "books-notes";
       tree.setFocus(S.workspaces[r.workspace], targetWin);
+      focusedEntry = true;
     }
   }
-  open(r.workspace ?? "home");
+  const targetWs = r.workspace ?? "home";
+  if (targetWs === active.value) {
+    if (focusedEntry) {
+      paint();
+      grab();
+    }
+    return;
+  }
+  open(targetWs);
 };
 addEventListener("hashchange", route);
 
@@ -762,8 +781,19 @@ export const wm = {
     closeSpawned();
     seedAuthored();
     S = defaultState({ mobile: phone.value });
+    for (const key of Object.keys(workspaceLabels)) {
+      if (!WORKSPACES.includes(key)) delete workspaceLabels[key];
+    }
     WORKSPACES.forEach((n) => { workspaceLabels[n] = n; });
     extraWorkspaces.value = [];
+    if (!WORKSPACES.includes(active.value)) {
+      active.value = "home";
+      if (location.hash !== "#home") {
+        history.replaceState(null, "", "#home");
+      }
+      document.title = `${workspaceLabels.home} — ${site.site.name}`;
+    }
+    if (previous && !WORKSPACES.includes(previous)) previous = null;
     Object.assign(prefs, {
       titleControls: true,
       picomDim: false,
@@ -1016,6 +1046,13 @@ export const wm = {
   },
   spawn(app) {
     if (!APPS[app]) return false;
+    if (app === "j3w1ctl") {
+      const existing = Object.values(windows).find((w) => w.app === "ctl");
+      if (existing) {
+        wm.focusWindow(existing.id);
+        return true;
+      }
+    }
     const [view, text, , cmd] = APPS[app];
     const id = `${app}-${++count}`;
     if (app === "conky" && dock.value) {

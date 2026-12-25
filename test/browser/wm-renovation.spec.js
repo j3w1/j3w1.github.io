@@ -395,6 +395,35 @@ test("desktop single-line J3FileBrowser sidebar/filenames and phone 390x844 bott
       expect(t.w, `${t.label} width`).toBeGreaterThanOrEqual(44);
       expect(t.h, `${t.label} height`).toBeGreaterThanOrEqual(44);
     }
+
+    /* Same-workspace entry routing on phone tabbed workspace switches to reader tab cleanly */
+    await page.locator("body").press("2");
+    await expect(page).toHaveURL(/#writing$/);
+    await expect(page.locator('[data-wm-window="writing-index"]')).toBeVisible();
+    await page.locator('[data-content-list="writing"] [data-slug="fixture-essay"]').click();
+    await expect(page).toHaveURL(/#writing\/fixture-essay$/);
+    await expect(page.locator('[data-wm-window="writing-reader"]')).toBeVisible();
     await context.close();
   }
+});
+
+test("restart on dynamic workspace resets cleanly to home, and j3w1ctl stays a single window", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+
+  /* Switch to dynamic workspace 8 and press Shift+R -> resets cleanly to 1:home with 0 errors */
+  await page.locator("body").press("8");
+  await expect(page.locator('[data-workspace-link="ws8"]')).toBeVisible();
+  await page.keyboard.press("Shift+R");
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator('[data-wm-window="home-terminal"]')).toBeVisible();
+  expect(errors).toEqual([]);
+
+  /* Spawning j3w1ctl twice focuses the single existing window rather than duplicating #j3w1ctl-root */
+  await runLauncher(page, "exec j3w1ctl");
+  await expect(page.locator('[data-wm-window^="j3w1ctl-"]')).toHaveCount(1);
+  await runLauncher(page, "exec j3w1ctl");
+  await expect(page.locator('[data-wm-window^="j3w1ctl-"]')).toHaveCount(1);
 });
