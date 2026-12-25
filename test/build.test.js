@@ -1,6 +1,7 @@
 /* Build pipeline and GitHub Pages artifact contract tests.
-   Verifies the static pass-through manifest, Vite build configuration,
-   dist/ fixture server wiring, and GitHub Actions deploy workflow gates. */
+   Verifies the static pass-through manifest, Vite + Vue build configuration,
+   byte-for-byte preservation of pass-through assets in dist/, dist/ fixture
+   server wiring, and GitHub Actions deploy workflow gates. */
 
 import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
@@ -18,10 +19,19 @@ import {
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const read = (...parts) => fs.readFile(path.join(repoRoot, ...parts), "utf8");
 
-test("static manifest covers every required public file, favicon, and directory", async () => {
+async function walkFiles(dir, base = dir) {
+  const out = [];
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...await walkFiles(full, base));
+    else out.push(path.relative(base, full));
+  }
+  return out;
+}
+
+test("static manifest covers every required pass-through file, favicon, and directory", async () => {
   const { files, dirs } = await resolveStaticEntries(repoRoot);
   for (const required of [
-    "index.html",
     "404.html",
     "feed.xml",
     "sitemap.xml",
@@ -31,17 +41,45 @@ test("static manifest covers every required public file, favicon, and directory"
     ".nojekyll",
     "favicon.ico",
     "favicon.svg",
+    "assets/css/site.css",
+    "assets/js/content-renderer.js",
   ]) {
     assert.ok(files.includes(required), `static manifest is missing ${required}`);
   }
-  for (const dir of ["admin", "writing", "books", "photography", "wiki", "assets"]) {
+  assert.ok(!files.includes("index.html"), "index.html is compiled by Vite, not copied raw");
+  for (const dir of [
+    "admin",
+    "writing",
+    "books",
+    "photography",
+    "wiki",
+    "assets/data",
+    "assets/photography",
+    "assets/icons",
+    "assets/social",
+    "assets/fonts",
+  ]) {
     assert.ok(dirs.includes(dir), `static manifest is missing ${dir}/`);
   }
   assert.deepEqual([...STATIC_FILES].sort(), [...STATIC_FILES].sort());
-  assert.deepEqual([...STATIC_DIRS].sort(), ["admin", "assets", "books", "photography", "wiki", "writing"]);
+  assert.deepEqual(
+    [...STATIC_DIRS].sort(),
+    [
+      "admin",
+      "assets/data",
+      "assets/fonts",
+      "assets/icons",
+      "assets/photography",
+      "assets/social",
+      "books",
+      "photography",
+      "wiki",
+      "writing",
+    ],
+  );
 });
 
-test("copyStaticManifest copies the site verbatim into an output directory", async (context) => {
+test("copyStaticManifest copies pass-through files and directories verbatim", async (context) => {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "j3w1-dist-"));
   context.after(() => fs.rm(tempDir, { recursive: true, force: true }));
 
@@ -52,25 +90,38 @@ test("copyStaticManifest copies the site verbatim into an output directory", asy
     assert.ok(dst.equals(src), `${file} was not copied verbatim`);
   }
   for (const dir of dirs) {
-    const stat = await fs.stat(path.join(tempDir, dir));
-    assert.ok(stat.isDirectory(), `${dir}/ was not copied as a directory`);
+    const srcFiles = await walkFiles(path.join(repoRoot, dir));
+    const dstFiles = await walkFiles(path.join(tempDir, dir));
+    assert.deepEqual(dstFiles.sort(), srcFiles.sort(), `${dir}/ file list drifted`);
+    for (const rel of srcFiles) {
+      const src = await fs.readFile(path.join(repoRoot, dir, rel));
+      const dst = await fs.readFile(path.join(tempDir, dir, rel));
+      assert.ok(dst.equals(src), `${dir}/${rel} was not copied verbatim`);
+    }
   }
-  const srcAdmin = await fs.readFile(path.join(repoRoot, "admin", "index.html"));
-  const dstAdmin = await fs.readFile(path.join(tempDir, "admin", "index.html"));
-  assert.ok(dstAdmin.equals(srcAdmin), "admin/index.html must be copied verbatim");
-
-  const srcFont = await fs.readFile(path.join(repoRoot, "assets", "fonts", "sauce-code-pro-text.woff2"));
-  const dstFont = await fs.readFile(path.join(tempDir, "assets", "fonts", "sauce-code-pro-text.woff2"));
-  assert.ok(dstFont.equals(srcFont), "assets/fonts/sauce-code-pro-text.woff2 must be copied verbatim");
 });
 
-test("built dist/ directory (when present) matches the static pass-through manifest verbatim", async () => {
+test("built dist/ compiles index.html with Vite and preserves every pass-through file and directory byte-for-byte", async () => {
   const distDir = path.join(repoRoot, "dist");
+  let exists = true;
   try {
     await fs.access(distDir);
   } catch {
+    exists = false;
+  }
+  if (!exists) {
+    if (process.env.CI) {
+      assert.fail("dist/ is missing in CI — npm run build must run before npm test");
+    }
     return;
   }
+
+  const distHtml = await fs.readFile(path.join(distDir, "index.html"), "utf8");
+  assert.match(distHtml, /<script type="module"[^>]+src="\/assets\/[^"]+\.js"/, "dist/index.html must load a Vite-built module bundle");
+  assert.match(distHtml, /<link rel="stylesheet"[^>]+href="\/assets\/[^"]+\.css"/, "dist/index.html must load a Vite-built stylesheet");
+  assert.match(distHtml, /id="wm-fallback"/, "dist/index.html must preserve the static fallback wrapper");
+  assert.match(distHtml, /id="wm-root"/, "dist/index.html must preserve the Vue mount root");
+
   const { files, dirs } = await resolveStaticEntries(repoRoot);
   for (const file of files) {
     const src = await fs.readFile(path.join(repoRoot, file));
@@ -78,12 +129,15 @@ test("built dist/ directory (when present) matches the static pass-through manif
     assert.ok(dst.equals(src), `dist/${file} drifted from repository root`);
   }
   for (const dir of dirs) {
-    const stat = await fs.stat(path.join(distDir, dir));
-    assert.ok(stat.isDirectory(), `dist/${dir}/ is missing`);
+    const srcFiles = await walkFiles(path.join(repoRoot, dir));
+    const dstFiles = await walkFiles(path.join(distDir, dir));
+    assert.deepEqual(dstFiles.sort(), srcFiles.sort(), `dist/${dir}/ file list drifted`);
+    for (const rel of srcFiles) {
+      const src = await fs.readFile(path.join(repoRoot, dir, rel));
+      const dst = await fs.readFile(path.join(distDir, dir, rel));
+      assert.ok(dst.equals(src), `dist/${dir}/${rel} drifted from repository root`);
+    }
   }
-  const distRootEntries = (await fs.readdir(distDir)).sort();
-  const expectedEntries = [...files, ...dirs].sort();
-  assert.deepEqual(distRootEntries, expectedEntries, "dist/ must contain only the pass-through manifest");
 });
 
 test("dist/ is gitignored and browser-fixture-server serves dist/ with woff2 MIME type", async () => {
@@ -97,9 +151,10 @@ test("dist/ is gitignored and browser-fixture-server serves dist/ with woff2 MIM
   const pkg = JSON.parse(await read("package.json"));
   assert.equal(pkg.scripts.build, "vite build");
   assert.ok(pkg.devDependencies.vite, "vite must be in devDependencies");
+  assert.ok(pkg.devDependencies["@vitejs/plugin-vue"], "@vitejs/plugin-vue must be in devDependencies");
 });
 
-test("CI workflow builds dist/ before browser tests and gates Pages deploy safely", async () => {
+test("CI workflow builds dist/ before tests and gates Pages deploy safely", async () => {
   const ci = await read(".github", "workflows", "ci.yml");
   assert.match(ci, /workflow_dispatch:/, "workflow must allow manual dispatch");
   assert.match(ci, /needs:\s*\[checks,\s*browser\]/, "deploy must depend on checks and browser");
@@ -117,6 +172,11 @@ test("CI workflow builds dist/ before browser tests and gates Pages deploy safel
   assert.match(ci, /uses:\s*actions\/upload-pages-artifact@/, "deploy must use actions/upload-pages-artifact");
   assert.match(ci, /path:\s*dist/, "Pages artifact must upload dist/");
   assert.match(ci, /uses:\s*actions\/deploy-pages@/, "deploy must use actions/deploy-pages");
+
+  const checksSection = ci.slice(ci.indexOf("  checks:"), ci.indexOf("  browser:"));
+  const checksBuildPos = checksSection.indexOf("run: npm run build");
+  const checksTestPos = checksSection.indexOf("run: npm test");
+  assert.ok(checksBuildPos >= 0 && checksBuildPos < checksTestPos, "checks job must build dist/ before running npm test");
 
   const browserSection = ci.slice(ci.indexOf("  browser:"), ci.indexOf("  deploy:"));
   const buildPos = browserSection.indexOf("run: npm run build");

@@ -8,25 +8,26 @@
    the caller's decision — pass `instant` and every line lands at once. */
 
 export const BOOT_BANNER = [
-  "Manjaro Linux 24.2 Yonada (tty1)",
-  "Linux 6.12.4-1-MANJARO x86_64",
+  "Arch Linux 6.12.4-arch1-1 (tty1)",
+  "",
 ];
 
-/* kind: "kernel" | "ok" | "start" | "plain" */
+/* kind: "kernel" | "ok" | "start" | "plain" | "welcome" */
 export const BOOT_LOG = [
-  ["kernel", "[    0.000000] Linux version 6.12.4-1-MANJARO (gcc 14.2.1, GNU ld 2.43)"],
-  ["kernel", "[    0.000000] Command line: BOOT_IMAGE=/boot/vmlinuz-6.12-x86_64 rw quiet splash"],
+  ["kernel", "[    0.000000] Linux version 6.12.4-arch1-1 (gcc 14.2.1, GNU ld 2.43)"],
+  ["kernel", "[    0.000000] Command line: initrd=\\initramfs-linux.img root=LABEL=arch rw"],
   ["kernel", "[    0.184213] Memory: 16334M available"],
   ["kernel", "[    0.291884] Run /init as init process"],
   ["kernel", "[    0.412518] systemd[1]: systemd 257 running in system mode (+PAM +AUDIT +SELINUX)"],
   ["kernel", "[    0.418902] systemd[1]: Detected architecture x86-64."],
+  ["welcome", "Welcome to Arch Linux!"],
   ["ok", "Created slice Slice /system/getty."],
   ["ok", "Reached target Swaps."],
   ["ok", "Listening on Journal Socket."],
   ["start", "Starting Journal Service..."],
   ["ok", "Started Journal Service."],
   ["ok", "Finished Load Kernel Modules."],
-  ["ok", "Mounted /boot/efi."],
+  ["ok", "Mounted /boot."],
   ["ok", "Reached target Local File Systems."],
   ["start", "Starting Rule-based Manager for Device Events..."],
   ["ok", "Started Rule-based Manager for Device Events and Files."],
@@ -75,7 +76,7 @@ export const SHUTDOWN_LOG = (target) => [
   ["ok", "Stopped D-Bus System Message Bus."],
   ["ok", "Stopped target Basic System."],
   ["ok", "Stopped Journal Service."],
-  ["ok", "Unmounted /boot/efi."],
+  ["ok", "Unmounted /boot."],
   ["ok", "Reached target Unmount All Filesystems."],
   ["ok", `Reached target System ${target === "reboot" ? "Reboot" : "Power Off"}.`],
   ["plain", target === "reboot" ? "reboot: Restarting system." : "systemd-shutdown: Powering off."],

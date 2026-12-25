@@ -11,7 +11,7 @@ import { renderPageBar, renderPageFoot, renderSharedHead } from "../../services/
 
 const WINDOW_MARKS = '<span class="window-marks" aria-hidden="true">─ □ ×</span>';
 const HOME = "/home/j3w1";
-const USER_AT_HOST = "j3w1@manjaro";
+const USER_AT_HOST = "j3w1@archlinux";
 
 /* The file manager's folder rows, one per workspace; the three Git-managed
    collections report their counts at runtime from the content index. */
@@ -238,7 +238,7 @@ export const projects = (site) => {
 
 /* The plain zsh prompt the elsewhere terminal shows. */
 const plainPrompt = (command) =>
-  `<span class="prompt-user">j3w1</span><span class="prompt-at">@</span><span class="prompt-host">manjaro</span><span class="prompt-path"> ~/elsewhere</span><span class="prompt-mark"> $ </span>${command}`;
+  `<span class="prompt-user">j3w1</span><span class="prompt-at">@</span><span class="prompt-host">archlinux</span><span class="prompt-path"> ~/elsewhere</span><span class="prompt-mark"> $ </span>${command}`;
 
 export const elsewhere = (site) => {
   const { links, note } = site.elsewhere;

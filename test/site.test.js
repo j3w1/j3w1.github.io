@@ -83,7 +83,7 @@ test("the pages carry the generated blocks and no other copy of the identity", a
   for (const name of Object.keys(renderSiteBlocks(site)["index.html"])) {
     assert.equal((html.match(new RegExp(marker(name, "start").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length, 1, `${name} block`);
   }
-  for (const file of ["assets/js/wm/apps/shell.js", "assets/js/site.js"]) {
+  for (const file of ["src/shell.js", "src/main.js", "src/App.vue"]) {
     const source = await read(...file.split("/"));
     assert.doesNotMatch(source, /software engineer/i, `${file} carries a copy of the role`);
     assert.doesNotMatch(source, /machinery behind dependable work/, `${file} carries a copy of the README`);

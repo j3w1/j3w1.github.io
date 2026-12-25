@@ -1,75 +1,22 @@
 {
-  "source": "SauceCodePro Nerd Font Mono v3.5.1",
+  "source": "Hack v3.003 + Noto Sans CJK SC + SauceCodePro v3.5.1",
   "faces": {
+    "hack-regular.woff2": {
+      "bytes": 46180,
+      "sha256": "725f5ddb6d776319d5f13a6253b283e812f871b7f6bc02d0af4857a2f784ea1c"
+    },
+    "hack-bold.woff2": {
+      "bytes": 47028,
+      "sha256": "0f32fd0e7c1f2e8ff442e780a9bbbd29bbac43c625b0001f1717efb6ef1305a0"
+    },
+    "noto-sans-cjk-sc.woff2": {
+      "bytes": 20448,
+      "sha256": "9b20395a730ec946d18658818c8776b464344883f4a6c40ef73ab89876996546"
+    },
     "sauce-code-pro-text.woff2": {
       "bytes": 29412,
       "sha256": "db62d388b5039aea9b0656fa8b752488662aaf48b50a4dd0ad3a13fb8d43001e"
-    },
-    "sauce-code-pro-icons.woff2": {
-      "bytes": 6852,
-      "sha256": "2cb5bbd21a27181eecc93f7ce1b62245bf5a4a7829c1494151f455fd5bf7873c"
-    },
-    "noto-sans-cjk-sc.woff2": {
-      "bytes": 21628,
-      "sha256": "235ae7c1237df15cf79c5baaa106f04bdb55ffddf332b55e49954db955c6d50d"
-    },
-    "sauce-code-pro-wordmark.woff2": {
-      "bytes": 4416,
-      "sha256": "8e993e72103774f6e61e5d3748a63beee216799e029ac4b9d79af5767d8099ae"
     }
   },
-  "icons": [
-    "U+E0A0",
-    "U+E0A1",
-    "U+E0A2",
-    "U+E0A3",
-    "U+E0A4",
-    "U+E0A5",
-    "U+E0A6",
-    "U+E0A7",
-    "U+E0A8",
-    "U+E0A9",
-    "U+E0AA",
-    "U+E0AB",
-    "U+E0AC",
-    "U+E0AD",
-    "U+E0AE",
-    "U+E0AF",
-    "U+E0B0",
-    "U+E0B1",
-    "U+E0B2",
-    "U+E0B3",
-    "U+F002",
-    "U+F00A",
-    "U+F011",
-    "U+F012",
-    "U+F015",
-    "U+F017",
-    "U+F023",
-    "U+F02D",
-    "U+F030",
-    "U+F03A",
-    "U+F044",
-    "U+F060",
-    "U+F061",
-    "U+F062",
-    "U+F07B",
-    "U+F09B",
-    "U+F0AC",
-    "U+F0AE",
-    "U+F0E7",
-    "U+F108",
-    "U+F11C",
-    "U+F128",
-    "U+F129",
-    "U+F17C",
-    "U+F1CE",
-    "U+F1E6",
-    "U+F1EB",
-    "U+F213",
-    "U+F240",
-    "U+F244",
-    "U+F2DB"
-  ],
-  "cjk": "アイウエオカキクケコサシスセソタチツテトナニヌネノ一七三主九二五低储八六内分区十号器四域堆处夹存局无日时星月有期未杰根池没率理申电的知秒线网行言语负载辨运："
+  "cjk": "アイウエオカキクケコサシスセソタチツテト一七三主九二五低储八六内分区十号器四域堆处夹存局年无日时星月有期未杰根池没率理申电的知秒线网行言语负载辨运："
 }

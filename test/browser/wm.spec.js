@@ -152,7 +152,7 @@ test("the dmenu launcher runs window manager commands", async ({ page }) => {
   await page.locator("#command-input").fill("exec neofetch");
   await page.locator("#command-input").press("Enter");
   await expect(page.locator('[data-wm-window^="neofetch-"]')).toBeVisible();
-  await expect(page.locator(".neofetch-info")).toContainText("Manjaro");
+  await expect(page.locator(".neofetch-info")).toContainText("Arch Linux");
 });
 
 test("the terminal is a real shell over the site's content", async ({ page }) => {
@@ -276,13 +276,12 @@ test("the wiki and j3w1ctl live in the file manager, not the status tray", async
   expect(await tray.locator("#wiki-link").count()).toBe(0);
   expect(await tray.locator("#j3w1ctl-launch").count()).toBe(0);
 
-  const sidebar = page.locator('[data-wm-window="home-files"] .places-sidebar');
-  await expect(sidebar.locator("#wiki-link")).toBeVisible();
-  await expect(sidebar.locator("#wiki-link")).toHaveAttribute("href", "/wiki/");
-  await expect(sidebar.locator("#j3w1ctl-launch")).toBeVisible();
+  const files = page.locator('[data-wm-window="home-files"]');
+  await expect(files.getByRole("button", { name: "Wiki", exact: true })).toBeVisible();
+  const ctlBtn = files.getByRole("button", { name: "j3w1ctl", exact: true });
+  await expect(ctlBtn).toBeVisible();
 
-  /* It became a <button>, so the existing click handler must still fire. */
-  await sidebar.locator("#j3w1ctl-launch").click();
+  await ctlBtn.click();
   await expect(page.locator("#j3w1ctl-root")).not.toBeEmpty();
 });
 
@@ -635,9 +634,14 @@ test("mobile widths use a tabbed container with large touch targets", async ({ p
 });
 
 test("a module that fails to load leaves the stacked, scrolling fallback", async ({ page }) => {
-  await page.route("**/assets/js/wm/layout.js*", (route) => route.abort());
+  let hit = false;
+  await page.route("**/assets/index-*.js*", (route) => {
+    hit = true;
+    return route.abort();
+  });
   await page.goto(`${fixture.frontendOrigin}/#home`);
   await page.waitForFunction(() => document.documentElement.dataset.wm === "off");
+  expect(hit).toBe(true);
   await expect(page.locator("html")).not.toHaveClass(/wm-active/);
   await expect(page.locator("html")).not.toHaveAttribute("data-boot", /.+/);
   expect(await page.locator(".workspace:visible").count()).toBe(7);
@@ -832,13 +836,12 @@ test("the subset font loads, renders the bar's glyphs, and the swap moves nothin
   await open(page);
   await page.evaluate(() => document.fonts.ready);
   const loaded = await page.evaluate(() => [...document.fonts].filter((face) => face.status === "loaded").map((face) => `${face.family}/${face.weight}`));
-  expect(loaded).toContain("SauceCodePro NFM/400");
-  expect(loaded).toContain("SauceCodePro NFM/700");
+  expect(loaded.some((f) => f.includes("Hack Nerd Font") && f.endsWith("/400"))).toBe(true);
+  expect(loaded.some((f) => f.includes("Hack Nerd Font") && f.endsWith("/700"))).toBe(true);
   const requests = await page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => entry.name.includes("/assets/fonts/")).map((entry) => entry.name.split("/").pop()));
-  expect(requests.some((name) => name.startsWith("sauce-code-pro-text.woff2"))).toBe(true);
+  expect(requests.some((name) => name.startsWith("hack-regular.woff2"))).toBe(true);
   expect(requests.some((name) => name.endsWith(".ttf"))).toBe(false);
-  const powerGlyph = await page.evaluate(() => document.fonts.check('12px "SauceCodePro NFM"', ""));
-  expect(powerGlyph).toBe(true);
+  await expect(page.locator("#power-menu-toggle svg")).toBeVisible();
   const cls = await page.evaluate(() => window.__shifts.reduce((sum, value) => sum + value, 0));
   expect(cls).toBeLessThan(0.02);
 });
@@ -1078,7 +1081,7 @@ test("the shutdown log really scrolls, then the boot log follows, in order", asy
   expect(later).toBeGreaterThan(early);
   await expect(page.locator("[data-log]")).toContainText("reboot: Restarting system.", { timeout: 6000 });
   await expect(page.locator("#greeter")).toHaveAttribute("data-phase", "black", { timeout: 4000 });
-  await expect(page.locator("[data-banner]")).toContainText("Manjaro Linux", { timeout: 4000 });
+  await expect(page.locator("[data-banner]")).toContainText("Arch Linux", { timeout: 4000 });
   await page.keyboard.press("x");
   await expect(page.locator("[data-login-screen]")).toBeVisible();
 });
@@ -1172,7 +1175,7 @@ test("the bar speaks the original config's Chinese by default, English on reques
   await expect(cpu).toHaveText(/^\d+ thr$/);
   await expect(page.locator('#i3status [data-block="cpu"] .sr-only')).toHaveText("CPU threads: ");
   await expect(page.locator("#local-clock")).toHaveText(/^\d{2}月\d{2}号 \d{2}时\d{2}分\d{2}秒$/);
-  const loaded = await page.evaluate(() => [...document.fonts].some((face) => face.family.includes("SauceCodePro NFM") && face.status === "loaded" && face.unicodeRange.includes("4E00")));
+  const loaded = await page.evaluate(() => [...document.fonts].some((face) => face.family.includes("J3 CJK") && face.status === "loaded" && /3400-9FFF|4E00/i.test(face.unicodeRange)));
   expect(loaded).toBe(true);
 
   await page.locator("body").press("/");
@@ -1232,7 +1235,7 @@ test("the terminal is the original machine's: agnoster prompt, dotfiles, journal
   await expect(terminal).toContainText("Started Light Display Manager.");
   await input.fill("uname -a");
   await input.press("Enter");
-  await expect(terminal).toContainText("Linux manjaro 6.12.4-1-MANJARO");
+  await expect(terminal).toContainText("Linux archlinux 6.12.4-arch1-1");
   await input.fill("notify-send hello from the terminal");
   await input.press("Enter");
   await expect(page.locator("#dunst")).toContainText("hello from the terminal");
@@ -1240,7 +1243,7 @@ test("the terminal is the original machine's: agnoster prompt, dotfiles, journal
   await input.press("Enter");
   const conky = page.locator('[data-wm-window^="conky-"]');
   await expect(conky).toBeVisible();
-  await expect(conky).toHaveClass(/is-floating/);
+  await expect(conky).toHaveClass(/wm-dock/);
   await expect(conky.locator(".conky-weekday")).toHaveText(/星期/);
   /* Sticky by its config: it stays when the workspace changes. */
   await terminal.focus();

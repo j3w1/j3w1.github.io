@@ -1,10 +1,13 @@
 # j3w1.github.io agent instructions
 
-Inspect the worktree and [README](README.md) before editing. Preserve unrelated work and the
-dependency-free GitHub Pages architecture, Git-managed content, deterministic generated artifacts,
-and separate authenticated `j3w1ctl-auth` trust boundary. Do not expose credentials, private staged
-media, personal data, or provider configuration. Metadata work does not authorize site publication,
-backend deployment, domain changes, or production mutation.
+Inspect the worktree and [README](README.md) before editing. Preserve unrelated work, the
+Vite + Vue 3.5 + `@j3w1/ui` GitHub Pages build and static fallback architecture, Git-managed
+content, deterministic generated artifacts, and the untouched `/admin/` + separate authenticated
+`j3w1ctl-auth` trust boundary. Under GitHub Actions Pages deploys, dotfiles are not uploaded by
+default (a later dotfile route such as `/.well-known/` requires updating the upload setting), while
+`.nojekyll` stays in the repository so branch publishing remains a way back. Do not expose
+credentials, private staged media, personal data, or provider configuration. Metadata work does not
+authorize site publication, backend deployment, domain changes, or production mutation.
 
 ## CE Meta integration
 

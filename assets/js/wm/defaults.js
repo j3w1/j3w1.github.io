@@ -1,8 +1,8 @@
 /* Default desktop. The percents match the CSS grid fractions the static site
    uses, so the handoff from fallback layout to window manager is sub-pixel. */
 
-import { makeCon, makeLeaf, normalize } from "./tree.js?v=20261225";
-import { WORKSPACES } from "../route.js?v=20261225";
+import { makeCon, makeLeaf, normalize } from "./tree.js";
+import { WORKSPACES } from "../route.js";
 
 /* The workspace list is route.js's; it is re-exported so the window manager
    keeps one import for its defaults. (A bare `export … from` would escape the
@@ -12,7 +12,7 @@ export { WORKSPACES };
 export const STATE_VERSION = 3;
 
 /* Who the desktop belongs to, as the machine's own tools print it. */
-export const IDENTITY = Object.freeze({ user: "j3w1", host: "manjaro", home: "/home/j3w1", kernel: "6.12.4-1-MANJARO" });
+export const IDENTITY = Object.freeze({ user: "j3w1", host: "archlinux", home: "/home/j3w1", kernel: "6.12.4-arch1-1" });
 export const USER_AT_HOST = `${IDENTITY.user}@${IDENTITY.host}`;
 
 /* Index 0 is the default: a plain black desktop, with the j3w1-i3 wordmark. */

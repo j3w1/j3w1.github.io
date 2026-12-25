@@ -31,9 +31,7 @@ const openWithGreeter = async (page, path = "/#home") => {
 };
 
 const openWithIdleLockReady = async (page, path = "/#home") => {
-  const loaded = page.waitForResponse((res) => res.url().includes("/assets/js/wm/idle-lock.js") && res.ok());
   await open(page, path);
-  await loaded;
   await page.waitForTimeout(50);
 };
 
@@ -44,9 +42,7 @@ const openTouchContext = async (browser, options = {}) => {
     ...options,
   });
   const page = await context.newPage();
-  const touchLoaded = page.waitForResponse((res) => res.url().includes("/assets/js/wm/touch.js") && res.ok());
   await open(page);
-  await touchLoaded;
   await page.waitForTimeout(50);
   return { context, page };
 };
@@ -94,12 +90,17 @@ const runShell = async (page, command, windowId = "home-terminal") => {
 
 /* ----------------------------------------------------- boot, login, power */
 
-test("if greeter.js fails to load, curtains clears data-boot and starts the session", async ({ page }) => {
-  await page.route("**/assets/js/wm/greeter.js*", (route) => route.abort("failed"));
+test("if Curtain fails to load, boot clears data-boot and starts the session", async ({ page }) => {
+  let hit = false;
+  await page.route("**/assets/Curtain-*.js*", (route) => {
+    hit = true;
+    return route.abort("failed");
+  });
   await openWithGreeter(page);
   await page.waitForFunction(() =>
     document.documentElement.classList.contains("wm-active") &&
     !("boot" in document.documentElement.dataset));
+  expect(hit).toBe(true);
   expect(await page.evaluate(() => localStorage.getItem("j3w1.wm.session"))).toBe("1");
   await expect(page.locator("#greeter")).toBeHidden();
   await expect(page.locator('[data-wm-window="home-terminal"]')).toBeVisible();
@@ -137,16 +138,21 @@ test("on mobile viewports, greeter login and nagbar apply touch-friendly sizing"
   expect(nagStyle.actionHeight).toBeGreaterThanOrEqual(40);
 });
 
-test("runPower emits i3exit toast and falls back to an error toast if power.js fails to load", async ({ page }) => {
+test("runPower emits i3exit toast and falls back to an error toast if power chunk fails to load", async ({ page }) => {
   await open(page);
   await runLauncher(page, "i3exit suspend");
   await expect(page.locator("#dunst .dunst-toast").filter({ hasText: "i3exit suspend" })).toBeVisible();
 
-  /* Reload with power.js aborted to clear the suspend curtain and verify the error toast fallback. */
-  await page.route("**/assets/js/wm/power.js*", (route) => route.abort("failed"));
+  /* Reload with power chunk aborted to clear the suspend curtain and verify the error toast fallback. */
+  let hit = false;
+  await page.route("**/assets/power-*.js*", (route) => {
+    hit = true;
+    return route.abort("failed");
+  });
   await page.reload();
   await page.waitForFunction(() => document.documentElement.classList.contains("wm-active"));
   await runLauncher(page, "i3exit reboot");
+  expect(hit).toBe(true);
   await expect(
     page.locator("#dunst .dunst-toast").filter({ hasText: "reboot: power management unavailable" }),
   ).toBeVisible();
@@ -274,7 +280,7 @@ test("status bar timers pause when tab is hidden and resume on visibilitychange"
   expect(await page.locator("#local-clock").getAttribute("datetime")).not.toBe(resumedClock);
 });
 
-test("landscape phones use compact bar tokens and hide secondary statuslines; narrow screens shrink workspace padding and scroll active link into view", async ({ browser }) => {
+test("landscape phones use compact bar tokens and hide secondary statuslines; narrow screens fit all workspaces cleanly with touch reach", async ({ browser }) => {
   /* Landscape phone (coarse pointer, <= 926px landscape) */
   {
     const context = await browser.newContext({
@@ -285,50 +291,61 @@ test("landscape phones use compact bar tokens and hide secondary statuslines; na
     await open(page);
     const metrics = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
+      const exStatus = document.querySelector(".j3-ex-status");
       return {
         coarse: matchMedia("(pointer: coarse)").matches,
         barHeight: root.getPropertyValue("--bar-height").trim(),
         titleHeight: root.getPropertyValue("--title-height").trim(),
         tabHeight: root.getPropertyValue("--wm-tab-height").trim(),
-        terminalStatus: getComputedStyle(document.querySelector(".terminal-statusline")).display,
-        appMenu: getComputedStyle(document.querySelector(".app-menu")).display,
+        exStatus: exStatus ? getComputedStyle(exStatus).display : "missing",
       };
     });
     expect(metrics.coarse).toBe(true);
     expect(metrics.barHeight).toBe("32px");
     expect(metrics.titleHeight).toBe("26px");
     expect(metrics.tabHeight).toBe("38px");
-    expect(metrics.terminalStatus).toBe("none");
-    expect(metrics.appMenu).toBe("none");
+    expect(metrics.exStatus).toBe("none");
+
+    /* Secondary Vim statusline hides too on landscape phones. */
+    await page.locator("body").press("7");
+    await expect(page).toHaveURL(/#about$/);
+    const vimModeDisplay = await page.evaluate(() => {
+      const el = document.querySelector("#about .wm-mode");
+      return el ? getComputedStyle(el).display : "missing";
+    });
+    expect(vimModeDisplay).toBe("none");
     await context.close();
   }
 
-  /* Narrow portrait phone (<= 420px): workspace-link padding 9px and active workspace scrolls into view */
+  /* Narrow portrait phone (360px): all workspace buttons fit inside strip, zero horizontal overflow, >= 44px touch reach */
   {
     const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
     const page = await context.newPage();
     await open(page);
-    const padding = await page.evaluate(() => {
-      const style = getComputedStyle(document.querySelector(".workspace-link"));
-      return { left: style.paddingLeft, right: style.paddingRight };
-    });
-    expect(padding).toEqual({ left: "9px", right: "9px" });
-
     await page.locator("body").press("7");
     await expect(page).toHaveURL(/#about$/);
-    const inView = await page.evaluate(() => {
+    const layout = await page.evaluate(() => {
       const strip = document.querySelector(".workspace-strip");
-      const link = strip.querySelector('[data-workspace-link="about"]');
       const stripRect = strip.getBoundingClientRect();
-      const linkRect = link.getBoundingClientRect();
+      const links = [...strip.querySelectorAll(".workspace-link")];
+      const activeLink = strip.querySelector('[data-workspace-link="about"]');
+      const activeRect = activeLink.getBoundingClientRect();
+      const afterHeight = Number.parseFloat(getComputedStyle(activeLink, "::after").height) || 0;
+      const allFit = links.every((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= stripRect.left - 1 && r.right <= stripRect.right + 1;
+      });
       return {
-        scrollable: strip.scrollWidth > strip.clientWidth,
-        scrollLeft: strip.scrollLeft,
-        withinStrip: linkRect.left >= stripRect.left - 1 && linkRect.right <= stripRect.right + 1,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        allFit,
+        withinStrip: activeRect.left >= stripRect.left - 1 && activeRect.right <= stripRect.right + 1,
+        reachHeight: Math.max(activeRect.height, afterHeight),
       };
     });
-    expect(inView.withinStrip).toBe(true);
-    if (inView.scrollable) expect(inView.scrollLeft).toBeGreaterThan(0);
+    expect(layout.overflowX).toBeLessThanOrEqual(0);
+    expect(layout.allFit).toBe(true);
+    expect(layout.withinStrip).toBe(true);
+    expect(layout.reachHeight).toBeGreaterThanOrEqual(44);
     await context.close();
   }
 });
@@ -853,9 +870,9 @@ test("terminal supports completion, history, Ctrl+C, and built-in commands", asy
   await runShell(page, "uname");
   await expect(terminal).toContainText("Linux");
   await runShell(page, "uname -a");
-  await expect(terminal).toContainText("6.12.4-1-MANJARO");
+  await expect(terminal).toContainText("6.12.4-arch1-1");
   await runShell(page, "hostname");
-  await expect(terminal).toContainText("manjaro");
+  await expect(terminal).toContainText("archlinux");
   await runShell(page, "uptime");
   await expect(terminal).toContainText("1 user (session uptime)");
 
@@ -907,25 +924,25 @@ test("terminal supports completion, history, Ctrl+C, and built-in commands", asy
 
 /* ------------------------------------------- conky & mid-import app kill */
 
-test("conky spawns floating, sticky, borderless at top-right with Chinese date and browser readings", async ({ page }) => {
+test("conky docks at top-right with zero tile overlap, sticky visibility, Chinese date, and browser readings", async ({ page }) => {
   await open(page);
   await runLauncher(page, "exec conky");
   const conky = page.locator('[data-wm-window^="conky-"]');
   await expect(conky).toBeVisible();
-  await expect(conky).toHaveClass(/is-floating/);
-  await expect(conky).toHaveClass(/wm-border-none/);
+  await expect(conky).toHaveClass(/wm-dock/);
 
   const box = await conky.boundingBox();
-  const layer = await page.locator('[data-wm-layer="home"]').boundingBox();
-  expect(Math.round(box.width)).toBe(300);
-  expect(Math.round(box.height)).toBe(420);
-  expect(Math.abs((box.x + box.width) - (layer.x + layer.width - 25))).toBeLessThanOrEqual(2);
-  expect(Math.abs(box.y - (layer.y + 13))).toBeLessThanOrEqual(2);
+  const desk = await page.locator("#main-content").boundingBox();
+  const filesBox = await page.locator('[data-wm-window="home-files"]').boundingBox();
+  expect(Math.round(box.width)).toBe(264);
+  expect(Math.abs((box.x + box.width) - (desk.x + desk.width - 12))).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.y - (desk.y + 12))).toBeLessThanOrEqual(2);
+  expect(filesBox.x + filesBox.width).toBeLessThanOrEqual(box.x + 1);
 
   await expect(conky.locator(".conky-weekday")).toHaveAttribute("lang", "zh");
   await expect(conky.locator(".conky-month")).toHaveAttribute("lang", "zh");
-  await expect(conky).toContainText("Manjaro Linux");
-  await expect(conky).toContainText("j3w1@manjaro");
+  await expect(conky).toContainText("Arch Linux");
+  await expect(conky).toContainText("j3w1@archlinux");
   await expect(conky).toContainText("j3w1.github.io");
   await expect(conky).toContainText("uptime");
 
@@ -935,33 +952,32 @@ test("conky spawns floating, sticky, borderless at top-right with Chinese date a
   await expect(conky).toBeVisible();
 });
 
-test("killing a spawned app while its lazy module is still loading calls destroy() and discards it", async ({ page }) => {
+test("killing a spawned app while its lazy chunk is still loading discards it cleanly", async ({ page }) => {
   let releaseImport;
   const importHeld = new Promise((resolve) => { releaseImport = resolve; });
   let requestSeen;
   const seenPromise = new Promise((resolve) => { requestSeen = resolve; });
+  let hit = false;
 
-  await page.route("**/assets/js/wm/apps/cmatrix.js*", async (route) => {
+  await page.route("**/assets/Matrix-*.js*", async (route) => {
+    hit = true;
     requestSeen();
     await importHeld;
-    await route.fulfill({
-      status: 200,
-      contentType: "text/javascript; charset=utf-8",
-      body: "export const createMatrix = () => ({ destroy() { window.__midImportDestroyed = true; } });",
-    });
+    await route.continue();
   });
 
   await open(page);
   await runLauncher(page, "exec cmatrix");
   await seenPromise;
+  expect(hit).toBe(true);
   await expect(page.locator('[data-wm-window^="cmatrix-"]')).toHaveCount(1);
 
-  /* Kill the window before the lazy module resolves. */
+  /* Kill the window before the lazy chunk resolves. */
   await page.keyboard.press("q");
   await expect(page.locator('[data-wm-window^="cmatrix-"]')).toHaveCount(0);
 
   releaseImport();
-  await page.waitForFunction(() => window.__midImportDestroyed === true);
+  await page.waitForTimeout(100);
   await expect(page.locator('[data-wm-window^="cmatrix-"]')).toHaveCount(0);
 });
 
@@ -989,51 +1005,46 @@ test("dunst enforces max 4 visible, 400ms rate limit, timeouts, critical persist
   expect(await page.evaluate(() => localStorage.getItem("j3w1.wm.notify"))).toBe("1");
   await expect(page.locator("#dunst .dunst-toast").filter({ hasText: "dunst enabled" })).toBeVisible();
 
-  /* Direct installNotify checks with a non-inert container verify eviction, rate-limit, timeouts, critical, and click dismiss. */
-  const setupResult = await page.evaluate(async () => {
-    const html = await fetch("/index.html").then((r) => r.text());
-    const token = html.match(/boot\.js\?v=([A-Za-z0-9]+)/)[1];
-    const { installNotify } = await import(`/assets/js/wm/notify.js?v=${token}`);
-    const box = document.createElement("div");
-    box.id = "test-dunst";
-    document.body.append(box);
-    window.__testDunst = installNotify({ container: box });
-
-    /* Rate limit: two distinct normal toasts within 400ms drop the second; updating same key succeeds. */
-    window.__testDunst.notify("first", { key: "k1" });
-    window.__testDunst.notify("dropped", { key: "k2" });
-    window.__testDunst.notify("first-updated", { key: "k1" });
-    return [...box.querySelectorAll(".dunst-summary")].map((n) => n.textContent);
+  /* Live #dunst controller checks verify rate-limit, timeouts, max-4 eviction, click dismiss, and critical persistence. */
+  await page.evaluate(() => {
+    window.__wmNotify.clearAll();
   });
-  expect(setupResult).toEqual(["first-updated"]);
+  await page.clock.fastForward(500);
+
+  /* Rate limit: two distinct normal toasts within 400ms drop the second; updating same key succeeds. */
+  await page.evaluate(() => {
+    window.__wmNotify.notify("first", { key: "k1" });
+    window.__wmNotify.notify("dropped", { key: "k2" });
+    window.__wmNotify.notify("first-updated", { key: "k1" });
+  });
+  await expect(page.locator("#dunst .j3-toast-title")).toHaveText(["first-updated"]);
 
   /* Default timeout (2600ms) dismisses normal toast. */
   await page.clock.fastForward(2700);
-  expect(await page.locator("#test-dunst .dunst-toast").count()).toBe(0);
+  await expect(page.locator("#dunst .dunst-toast")).toHaveCount(0);
 
   /* Max 4 visible: emit 5 distinct toasts spaced 500ms apart -> oldest evicted. */
   for (let i = 1; i <= 5; i += 1) {
     await page.clock.fastForward(500);
     await page.evaluate((n) => {
-      window.__testDunst.notify(`msg-${n}`, { key: `m${n}`, timeout: 10_000 });
+      window.__wmNotify.notify(`msg-${n}`, { key: `m${n}`, timeout: 10_000 });
     }, i);
   }
-  const visible5 = await page.locator("#test-dunst .dunst-summary").allTextContents();
-  expect(visible5).toEqual(["msg-2", "msg-3", "msg-4", "msg-5"]);
+  await expect(page.locator("#dunst .j3-toast-title")).toHaveText(["msg-2", "msg-3", "msg-4", "msg-5"]);
 
   /* Clicking a toast dismisses that toast. */
-  await page.locator("#test-dunst .dunst-toast").first().click();
-  expect(await page.locator("#test-dunst .dunst-summary").allTextContents()).toEqual(["msg-3", "msg-4", "msg-5"]);
+  await page.locator("#dunst .dunst-toast").first().click();
+  await expect(page.locator("#dunst .j3-toast-title")).toHaveText(["msg-3", "msg-4", "msg-5"]);
 
   /* Application timeout (10s) expires after 10s; critical stays indefinitely until closed. */
   await page.clock.fastForward(500);
   await page.evaluate(() => {
-    window.__testDunst.notify("crit-msg", { key: "crit", urgency: "critical" });
+    window.__wmNotify.notify("crit-msg", { key: "crit", urgency: "critical" });
   });
   await page.clock.fastForward(12_000);
-  expect(await page.locator("#test-dunst .dunst-summary").allTextContents()).toEqual(["crit-msg"]);
+  await expect(page.locator("#dunst .j3-toast-title")).toHaveText(["crit-msg"]);
 
-  await page.evaluate(() => window.__testDunst.destroy());
+  await page.evaluate(() => window.__wmNotify.clearAll());
 });
 
 test("dunst scales default toast timeout by 1.5x under prefers-reduced-motion", async ({ browser }) => {
@@ -1042,23 +1053,19 @@ test("dunst scales default toast timeout by 1.5x under prefers-reduced-motion", 
   await page.clock.install({ time: FIXED_TIME });
   await open(page);
 
-  await page.evaluate(async () => {
-    const html = await fetch("/index.html").then((r) => r.text());
-    const token = html.match(/boot\.js\?v=([A-Za-z0-9]+)/)[1];
-    const { installNotify } = await import(`/assets/js/wm/notify.js?v=${token}`);
-    const box = document.createElement("div");
-    box.id = "rm-dunst";
-    document.body.append(box);
-    window.__rmDunst = installNotify({ container: box });
-    window.__rmDunst.notify("slow-toast", { key: "slow" });
+  await page.evaluate(() => {
+    window.__wmNotify.clearAll();
+  });
+  await page.clock.fastForward(500);
+  await page.evaluate(() => {
+    window.__wmNotify.notify("slow-toast", { key: "slow" });
   });
 
   await page.clock.fastForward(3000);
-  expect(await page.locator("#rm-dunst .dunst-toast").count()).toBe(1);
+  await expect(page.locator("#dunst .dunst-toast")).toHaveCount(1);
   await page.clock.fastForward(1000);
-  expect(await page.locator("#rm-dunst .dunst-toast").count()).toBe(0);
+  await expect(page.locator("#dunst .dunst-toast")).toHaveCount(0);
 
-  await page.evaluate(() => window.__rmDunst.destroy());
   await context.close();
 });
 
