@@ -6,7 +6,7 @@
  * "no JavaScript" and "the window manager threw" both collapse into the single
  * fallback selector html:not(.wm-active).
  *
- * No new colours: every value below is a theme token or a legacy alias from
+ * No new colours: every value below is a canonical v5 theme token from
  * site.css's generated :root block; the stacking order lives there too.
  */
 
@@ -588,7 +588,7 @@ html[data-boot] .desktop-shell { pointer-events: none; }
 .greeter-panel p { margin: 0 0 8px; }
 .greeter-host { color: var(--color-v5-subtle); }
 .greeter-desktop { color: var(--color-v5-hint); }
-.greeter-user { padding-top: 6px; color: var(--color-v5-heading); font-size: var(--v5-type-font-reading); }
+.greeter-user { padding-top: 6px; color: var(--color-v5-heading); font-size: var(--v5-type-font-h3); }
 
 .greeter-pass {
   display: flex;

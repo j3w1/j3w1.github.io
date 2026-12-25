@@ -113,7 +113,7 @@
   --v5-type-font-ui: 0.7187496875rem;
   --v5-type-font-panel: 0.8125rem;
   --v5-type-font-lead: 0.874999rem;
-  --v5-type-font-reading: 0.8125rem;
+  --v5-type-font-h3: 0.937499875rem;
   --v5-type-font-caption: 0.687500125rem;
   --v5-type-font-h1: 1.37500025rem;
   --v5-type-font-h2: 1.1249996875rem;
@@ -1353,7 +1353,7 @@ tr.is-selected .project-selector:focus-visible {
 }
 
 .prose-line .syntax-heading {
-  font-size: var(--v5-type-font-reading);
+  font-size: var(--v5-type-font-h3);
 }
 
 .about-role {
@@ -1711,7 +1711,7 @@ body.page .photo-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1
 body.page .photo-thumb { display: block; text-decoration: none; }
 .entry-list { margin: 20px 0 0; padding: 0; list-style: none; }
 .entry-list li { padding: 12px 0; border-bottom: 1px solid var(--color-v5-line); }
-.entry-list a { color: var(--color-v5-bright); font-size: var(--v5-type-font-reading); text-decoration: none; }
+.entry-list a { color: var(--color-v5-bright); font-size: var(--v5-type-font-h3); text-decoration: none; }
 .entry-list a:hover { text-decoration: underline; }
 .entry-list p { max-width: 80ch; margin: 4px 0 0; color: var(--color-v5-subtle); }
 .entry-list .content-meta { display: block; margin-top: 2px; }
@@ -1726,7 +1726,7 @@ body.page .photo-thumb { display: block; text-decoration: none; }
 .page-toc a { color: var(--color-v5-subtle); }
 .page-wiki section { margin-bottom: 40px; scroll-margin-top: calc(var(--bar-height) + 12px); }
 .page-wiki h2 { margin: 0 0 6px; color: var(--color-v5-bright); font-size: 19px; }
-.page-wiki h3 { margin: 26px 0 8px; color: var(--color-v5-heading); font-size: var(--v5-type-font-reading); }
+.page-wiki h3 { margin: 26px 0 8px; color: var(--color-v5-heading); font-size: var(--v5-type-font-h3); }
 .page-wiki p { max-width: 80ch; }
 .page-wiki .lede { max-width: 80ch; margin: 0 0 18px; color: var(--color-v5-subtle); }
 .page-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }

@@ -60,7 +60,7 @@
 
 .ctl-photo-preview { padding: 10px; }
 .ctl-photo-preview-heading { padding-bottom: 8px; border-bottom: 1px solid var(--color-v5-line); }
-.ctl-photo-preview-heading h4 { margin: 0 0 3px; color: var(--color-v5-heading); font-size: var(--v5-type-font-reading); font-weight: 400; }
+.ctl-photo-preview-heading h4 { margin: 0 0 3px; color: var(--color-v5-heading); font-size: var(--v5-type-font-h3); font-weight: 400; }
 .ctl-photo-preview-heading p,.ctl-photo-preview-caption { margin: 0; color: var(--color-v5-subtle); line-height: 1.45; }
 .ctl-photo-preview-caption { padding: 9px 0; }
 .ctl-photo-preview-grid { display: grid; gap: 10px; }
@@ -73,7 +73,7 @@
 
 .ctl-actions { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px; border-top: 1px solid var(--color-v5-line); background: var(--color-v5-raised); }
 .ctl-button { min-height: 29px; padding: 3px 9px; border: 1px solid var(--color-v5-line); background: var(--color-v5-panel); color: var(--color-v5-text); cursor: pointer; }
-.ctl-button:hover { background: var(--color-v5-panel); color: var(--color-v5-heading); }
+.ctl-button:hover { background: var(--color-v5-on-hover); color: var(--color-v5-heading); }
 .ctl-button-primary { border-color: var(--color-v5-focus); color: var(--color-v5-heading); }
 .ctl-button-danger { border-color: var(--color-v5-structure); }
 
@@ -115,9 +115,9 @@
   text-shadow: none !important;
 }
 .j3w1ctl-window :is(input,textarea,select,button):disabled:hover { border-color: var(--color-v5-disabled-border) !important; background: var(--color-v5-raised) !important; color: var(--color-v5-hint) !important; }
-.is-mutation-locked .ctl-field span,.is-mutation-locked .ctl-field-help { color: var(--color-v5-hint); }
+.is-mutation-locked .ctl-field span,.is-mutation-locked .ctl-field-help { color: var(--color-v5-edge); }
 .is-loading-locked,.is-loading-locked :is(input,textarea,select,button):disabled { cursor: wait !important; }
-.is-loading-locked .ctl-field span,.is-loading-locked .ctl-field-help { color: var(--color-v5-hint); }
+.is-loading-locked .ctl-field span,.is-loading-locked .ctl-field-help { color: var(--color-v5-edge); }
 
 @media (max-width:1100px) {
   .ctl-main { grid-template-columns: 160px minmax(220px,.34fr) minmax(0,.66fr); }

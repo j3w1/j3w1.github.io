@@ -63,7 +63,7 @@ export const THEME_PASSTHROUGH = Object.freeze([
   "--v5-type-font-ui",
   "--v5-type-font-panel",
   "--v5-type-font-lead",
-  "--v5-type-font-reading",
+  "--v5-type-font-h3",
   "--v5-type-font-caption",
   "--v5-type-font-h1",
   "--v5-type-font-h2",
