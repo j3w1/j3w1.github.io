@@ -520,3 +520,236 @@ test("home terminal keeps single-line focus/* rows, flush frame, plain identity/
   expect(tabMetrics.bg).toBe("rgba(0, 0, 0, 0)");
   expect(tabMetrics.borderBottom).toBe("2px");
 });
+
+test("phone 390x844 bottom-bar controls have unobstructed >= 44x44 touch areas when hit-tested near edges", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await context.newPage();
+  await open(page);
+
+  const report = await page.evaluate(() => {
+    const controls = [...document.querySelectorAll(".wm-bar--low a, .wm-bar--low button")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    const rects = controls.map((el) => {
+      const r = el.getBoundingClientRect();
+      const label = el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName;
+      const points = [
+        ["top-left", r.left + 1, r.top + 1],
+        ["top-mid", (r.left + r.right) / 2, r.top + 1],
+        ["top-right", r.right - 1, r.top + 1],
+        ["mid-left", r.left + 1, (r.top + r.bottom) / 2],
+        ["center", (r.left + r.right) / 2, (r.top + r.bottom) / 2],
+        ["mid-right", r.right - 1, (r.top + r.bottom) / 2],
+        ["bot-left", r.left + 1, r.bottom - 1],
+        ["bot-mid", (r.left + r.right) / 2, r.bottom - 1],
+        ["bot-right", r.right - 1, r.bottom - 1],
+      ];
+      const misses = [];
+      for (const [name, x, y] of points) {
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !el.contains(hit)) {
+          misses.push({
+            point: name,
+            x: Number(x.toFixed(1)),
+            y: Number(y.toFixed(1)),
+            hit: hit ? `${hit.tagName.toLowerCase()}${hit.getAttribute("aria-label") ? `[aria-label="${hit.getAttribute("aria-label")}"]` : hit.className ? `.${String(hit.className).trim().replace(/\s+/g, ".")}` : ""}` : "null",
+          });
+        }
+      }
+      return {
+        label,
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+        misses,
+      };
+    });
+
+    const overlaps = [];
+    for (let i = 0; i < rects.length; i += 1) {
+      for (let j = i + 1; j < rects.length; j += 1) {
+        const a = rects[i];
+        const b = rects[j];
+        const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (dx > 0.5 && dy > 0.5) {
+          overlaps.push({ a: a.label, b: b.label, dx: Number(dx.toFixed(1)), dy: Number(dy.toFixed(1)) });
+        }
+      }
+    }
+
+    return {
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+      rects,
+      overlaps,
+    };
+  });
+
+  expect(report.overflowX).toBeLessThanOrEqual(0);
+  expect(report.rects.length).toBeGreaterThanOrEqual(4);
+  expect(report.overlaps).toEqual([]);
+  for (const r of report.rects) {
+    expect(r.width, `${r.label} width`).toBeGreaterThanOrEqual(44);
+    expect(r.height, `${r.label} height`).toBeGreaterThanOrEqual(44);
+    expect(r.left, `${r.label} left`).toBeGreaterThanOrEqual(0);
+    expect(r.top, `${r.label} top`).toBeGreaterThanOrEqual(0);
+    expect(r.right, `${r.label} right`).toBeLessThanOrEqual(report.viewportW + 0.5);
+    expect(r.bottom, `${r.label} bottom`).toBeLessThanOrEqual(report.viewportH + 0.5);
+    expect(r.misses, `${r.label} edge hit-test misses`).toEqual([]);
+  }
+  await context.close();
+});
+
+test("text contrast meets >= 4.5:1 across all workspaces on desktop and phone", async ({ browser }) => {
+  const workspaces = ["home", "writing", "projects", "photography", "books", "elsewhere", "about"];
+
+  const measureContrast = async (page, workspace) =>
+    page.evaluate((ws) => {
+      const parseColor = (str) => {
+        if (!str) return null;
+        const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i);
+        if (!m) return null;
+        return {
+          r: Number(m[1]),
+          g: Number(m[2]),
+          b: Number(m[3]),
+          a: m[4] === undefined ? 1 : Number(m[4]),
+        };
+      };
+      const blend = (fg, bg) => {
+        const a = fg.a + bg.a * (1 - fg.a);
+        if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+        return {
+          r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+          g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+          b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+          a,
+        };
+      };
+      const srgb = (c) => {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = ({ r, g, b }) => 0.2126 * srgb(r) + 0.7152 * srgb(g) + 0.0722 * srgb(b);
+      const ratioOf = (fg, bg) => {
+        const l1 = luminance(fg);
+        const l2 = luminance(bg);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const fmt = ({ r, g, b }) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+      const describe = (el) => {
+        const id = el.id ? `#${el.id}` : "";
+        const cls = typeof el.className === "string" && el.className.trim()
+          ? `.${el.className.trim().split(/\s+/).slice(0, 3).join(".")}`
+          : "";
+        return `${el.tagName.toLowerCase()}${id}${cls}`;
+      };
+      const isClippedOut = (rect, el) => {
+        if (rect.width < 1 || rect.height < 1) return true;
+        if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= window.innerWidth || rect.top >= window.innerHeight) {
+          return true;
+        }
+        for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+          const cs = getComputedStyle(p);
+          if (/hidden|clip|scroll|auto/.test(`${cs.overflowX} ${cs.overflowY}`)) {
+            const pr = p.getBoundingClientRect();
+            if (rect.right <= pr.left + 0.5 || rect.left >= pr.right - 0.5 || rect.bottom <= pr.top + 0.5 || rect.top >= pr.bottom - 0.5) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+
+      const wall = document.querySelector(".wallpaper");
+      const baseBg = (wall && parseColor(getComputedStyle(wall).backgroundColor)) || { r: 0, g: 0, b: 0, a: 1 };
+      const root = document.querySelector(".wm") || document.body;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const checked = new Set();
+      let measured = 0;
+      const failures = [];
+      let minRatio = Infinity;
+
+      let node;
+      while ((node = walker.nextNode())) {
+        const text = node.textContent?.trim();
+        if (!text) continue;
+        const el = node.parentElement;
+        if (!el || checked.has(el)) continue;
+        if (el.closest("[hidden], .wm-sr, .sr-only, [aria-hidden='true']")) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number.parseFloat(cs.opacity) === 0) continue;
+
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        if (isClippedOut(rect, el)) continue;
+
+        checked.add(el);
+
+        const chain = [];
+        let effectiveOpacity = 1;
+        for (let cur = el; cur && cur !== document.documentElement; cur = cur.parentElement) {
+          const curCs = getComputedStyle(cur);
+          effectiveOpacity *= Number.parseFloat(curCs.opacity) || 0;
+          const bg = parseColor(curCs.backgroundColor);
+          if (bg && bg.a > 0) chain.push(bg);
+        }
+        if (effectiveOpacity <= 0) continue;
+
+        let bg = { ...baseBg, a: 1 };
+        for (let i = chain.length - 1; i >= 0; i -= 1) {
+          bg = blend(chain[i], bg);
+        }
+
+        const rawFg = parseColor(cs.color);
+        if (!rawFg) continue;
+        const fg = blend({ ...rawFg, a: rawFg.a * effectiveOpacity }, bg);
+        const ratio = ratioOf(fg, bg);
+        measured += 1;
+        if (ratio < minRatio) minRatio = ratio;
+        if (ratio < 4.5) {
+          failures.push({
+            workspace: ws,
+            element: describe(el),
+            text: text.slice(0, 48),
+            fg: fmt(fg),
+            bg: fmt(bg),
+            ratio: Number(ratio.toFixed(2)),
+          });
+        }
+      }
+
+      return { measured, minRatio: Number(minRatio.toFixed(2)), failures };
+    }, workspace);
+
+  for (const [label, viewport, hasTouch] of [
+    ["desktop", { width: 1440, height: 900 }, false],
+    ["phone", { width: 390, height: 844 }, true],
+  ]) {
+    const context = await browser.newContext({ viewport, hasTouch });
+    const page = await context.newPage();
+    await open(page);
+    await page.evaluate(() => document.fonts.ready);
+
+    let totalMeasured = 0;
+    const allFailures = [];
+    for (const ws of workspaces) {
+      await open(page, `/#${ws}`);
+      await expect(page.locator(`[data-workspace="${ws}"]`)).toBeVisible();
+      const res = await measureContrast(page, ws);
+      totalMeasured += res.measured;
+      allFailures.push(...res.failures);
+    }
+
+    expect(totalMeasured, `${label} measured text elements`).toBeGreaterThan(20);
+    expect(allFailures, `${label} text elements below 4.5:1 contrast`).toEqual([]);
+    await context.close();
+  }
+});

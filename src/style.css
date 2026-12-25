@@ -2106,7 +2106,7 @@ html.wm-active .wm .workspace-layer,
   }
 
   .wm .wm-bar--low {
-    padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+    padding: 0 0 env(safe-area-inset-bottom);
   }
 
   .wm .workspace-strip,
@@ -2137,21 +2137,14 @@ html.wm-active .wm .workspace-layer,
   }
 
   .wm-bar--low .wm-tray {
-    gap: var(--v5-size-space-2);
+    gap: 0;
   }
 
-  .wm-bar--low :is(.wm-tray a, .wm-tray button, .wm-clock-btn) {
+  .wm-bar--low :is(.wm-tray > a, .wm-tray > button, .wm-clock-btn) {
     position: relative;
-  }
-
-  .wm-bar--low :is(.wm-tray a, .wm-tray button, .wm-clock-btn)::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: max(100%, 44px);
-    height: max(100%, 44px);
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
   }
 
   .wm-where,
