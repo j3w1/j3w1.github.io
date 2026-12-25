@@ -73,6 +73,12 @@ const gaps = (page) =>
   });
 
 const runLauncher = async (page, command) => {
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && (active.matches("input, textarea, select") || active.isContentEditable)) {
+      active.blur();
+    }
+  });
   await page.locator("body").press("/");
   await expect(page.locator("#command-launcher")).toBeVisible();
   await page.locator("#command-input").fill(command);
@@ -136,9 +142,10 @@ test("runPower emits i3exit toast and falls back to an error toast if power.js f
   await runLauncher(page, "i3exit suspend");
   await expect(page.locator("#dunst .dunst-toast").filter({ hasText: "i3exit suspend" })).toBeVisible();
 
-  /* Second run with power.js aborted verifies the unavailable toast fallback. */
+  /* Reload with power.js aborted to clear the suspend curtain and verify the error toast fallback. */
   await page.route("**/assets/js/wm/power.js*", (route) => route.abort("failed"));
-  await open(page);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.classList.contains("wm-active"));
   await runLauncher(page, "i3exit reboot");
   await expect(
     page.locator("#dunst .dunst-toast").filter({ hasText: "reboot: power management unavailable" }),
@@ -392,8 +399,9 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
   /* Ctrl+Alt+2 moves window to workspace 2, stays on 1, and marks workspace 2 urgent. */
   await page.keyboard.press("Control+Alt+Digit2");
   await expect(page).toHaveURL(/#home$/);
-  await expect(page.locator('[data-workspace-link="writing"]')).toHaveClass(/is-urgent/);
-  await expect(page.locator('[data-workspace-link="writing"]')).toHaveAttribute("aria-label", /urgent/);
+  const writingLink = page.locator('.workspace-strip [data-workspace-link="writing"]');
+  await expect(writingLink).toHaveClass(/is-urgent/);
+  await expect(writingLink).toHaveAttribute("aria-label", /urgent/);
 
   /* Restore home and verify H/J/K/L window movement. */
   await page.keyboard.press("Shift+R");
@@ -439,7 +447,7 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
     return a.offsetTop === b.offsetTop && a.offsetLeft < b.offsetLeft;
   });
   await page.keyboard.press("s");
-  const stackbar = page.locator('[data-wm-layer="home"] .wm-stackbar');
+  const stackbar = page.locator('[data-wm-layer="home"] .wm-tabbar-stacked');
   await expect(stackbar).toBeVisible();
   await expect(stackbar.locator('[role="tab"]')).toHaveCount(2);
   await page.keyboard.press("e");
@@ -447,10 +455,10 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
   /* ~ moves focused window to previous workspace and follows. */
   await page.locator("body").press("2");
   await expect(page).toHaveURL(/#writing$/);
-  await page.locator('[data-wm-window="writing-list"]').focus();
+  await page.locator('[data-wm-window="writing-index"]').focus();
   await page.keyboard.press("~");
   await expect(page).toHaveURL(/#home$/);
-  await expect(page.locator('[data-wm-window="writing-list"]')).toBeVisible();
+  await expect(page.locator('[data-wm-window="writing-index"]')).toBeVisible();
   await page.keyboard.press("Shift+R");
 
   /* _ moves to scratchpad, - shows and hides scratchpad. */
@@ -552,8 +560,8 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
 
 test("Enter on a focused pane activates its selected item", async ({ page }) => {
   await open(page, "/#projects");
-  await page.locator('[data-wm-window="projects-list"]').focus();
-  await expect(page.locator('[data-wm-window="projects-list"]')).toHaveClass(/is-focused/);
+  await page.locator('[data-wm-window="projects-table"]').focus();
+  await expect(page.locator('[data-wm-window="projects-table"]')).toHaveClass(/is-focused/);
   await page.keyboard.press("Enter");
   await expect(page.locator('[data-wm-window="projects-detail"]')).toHaveClass(/is-focused/);
 });
@@ -593,14 +601,14 @@ test("touch gestures handle workspace swipe, resistance, guards, long-press floa
   const boundaryTransforms = await swipe(".desktop-shell", {
     startX: 120, startY: 400, moves: [[220, 400]], endX: 220, endY: 400,
   });
-  expect(boundaryTransforms[0]).toBe("translate3d(8px, 0, 0)");
+  expect(boundaryTransforms[0]).toBe("translate3d(8px, 0px, 0px)");
   await expect(page).toHaveURL(/#home$/);
 
   /* Swipe left switches home -> writing with 0.35x drag resistance and workspace toast. */
   const dragTransforms = await swipe(".desktop-shell", {
     startX: 300, startY: 400, moves: [[200, 400]], endX: 180, endY: 400,
   });
-  expect(dragTransforms[0]).toBe("translate3d(-35px, 0, 0)");
+  expect(dragTransforms[0]).toBe("translate3d(-35px, 0px, 0px)");
   await expect(page).toHaveURL(/#writing$/);
   await expect(page.locator("#dunst .dunst-toast").filter({ hasText: "workspace 2:writing" })).toBeVisible();
 
@@ -903,7 +911,7 @@ test("conky spawns floating, sticky, borderless at top-right with Chinese date a
   const conky = page.locator('[data-wm-window^="conky-"]');
   await expect(conky).toBeVisible();
   await expect(conky).toHaveClass(/is-floating/);
-  await expect(conky).toHaveAttribute("data-wm-border", "none");
+  await expect(conky).toHaveClass(/wm-border-none/);
 
   const box = await conky.boundingBox();
   const layer = await page.locator('[data-wm-layer="home"]').boundingBox();
@@ -1095,7 +1103,8 @@ test("skip link tracks active workspace and moves focus there, and shortcuts pau
   await expect(skip).toHaveAttribute("href", "#home");
   await page.locator("body").press("2");
   await expect(skip).toHaveAttribute("href", "#writing");
-  await skip.click({ force: true });
+  await skip.focus();
+  await skip.click();
   expect(await page.evaluate(() => document.activeElement?.id)).toBe("writing");
 
   /* Shortcuts pause while typing in input, textarea, select, and contentEditable. */
