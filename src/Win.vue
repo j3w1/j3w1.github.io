@@ -3,7 +3,7 @@
    right-click context menu, focus_follows_mouse, 8 floating resize grips,
    lazy async chunks for secondary apps, and error boundary for spawned apps. */
 import { J3Icon } from "@j3w1/ui";
-import { computed, defineAsyncComponent, onErrorCaptured } from "vue";
+import { computed, defineAsyncComponent, onErrorCaptured, ref } from "vue";
 import Files from "./apps/Files.vue";
 import Term from "./Term.vue";
 import { createShell } from "./shell.js";
@@ -59,10 +59,14 @@ const APP = {
 
 const [view, args] = APP[props.win.app]();
 
+const failed = ref(false);
+
 /* Error boundary: a spawned app that throws on launch leaves no orphan window. */
 onErrorCaptured(() => {
   if (props.win.spawned) {
-    handleSpawnError(props.win.id);
+    failed.value = true;
+    const winId = props.win.id;
+    setTimeout(() => handleSpawnError(winId), 0);
     return false;
   }
   return true;
@@ -172,7 +176,7 @@ const onTitleContext = (e) => {
         </button>
       </span>
     </header>
-    <div class="wm-body"><component :is="view" v-bind="args" /></div>
+    <div class="wm-body"><component :is="view" v-if="!failed" v-bind="args" /></div>
     <div v-if="floating && on" class="wm-grips" aria-hidden="true">
       <i
         v-for="g in ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']"

@@ -31,12 +31,13 @@ if (!supported()) {
         let cur = instance?.$;
         while (cur) {
           if (cur.props?.win?.spawned) {
-            handleSpawnError(cur.props.win.id);
+            const winId = cur.props.win.id;
+            setTimeout(() => handleSpawnError(winId), 0);
             return;
           }
           cur = cur.parent;
         }
-        handleSpawnError();
+        setTimeout(() => handleSpawnError(), 0);
       };
       app.directive("j3-selectable", vJ3Selectable);
       app.directive("j3-scroll", vJ3Scroll);

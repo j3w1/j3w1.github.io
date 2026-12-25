@@ -354,6 +354,12 @@ html.wm-active body {
   color: var(--color-v5-heading);
 }
 
+@media (max-width: 1599px) {
+  .wm-block-extra {
+    display: none !important;
+  }
+}
+
 @media (min-width: 1700px) {
   .wm-label,
   .i3block-label {

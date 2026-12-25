@@ -13,10 +13,10 @@ import {
   J3Provider,
   J3ScrollArea,
   J3SkipLink,
-  J3Toast,
 } from "@j3w1/ui";
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { photoEntries, selectedSlugs } from "./content.js";
+import Dunst from "./Dunst.vue";
 import { ICONS } from "./icons.js";
 import { modeKey, shortcuts } from "./keys.js";
 import Launcher from "./Launcher.vue";
@@ -31,7 +31,6 @@ import {
   confocus,
   counts,
   curtain,
-  dismissToast,
   dock,
   DOCK,
   dunstController,
@@ -45,7 +44,6 @@ import {
   phone,
   prefs,
   said,
-  toasts,
   touch,
   ui,
   urgent,
@@ -674,20 +672,7 @@ const onHelpCancel = () => { ui.help = false; };
       <J3Button variant="danger" role="menuitem" @click="runCtx((id) => wm.killWindow(id))">Kill</J3Button>
     </div>
 
-    <div id="dunst" class="wm-dunst" aria-hidden="true" :inert="!toasts.length">
-      <J3Toast
-        v-for="t in toasts"
-        :key="t.id"
-        class="dunst-toast"
-        :selectable="false"
-        :title="t.title"
-        :message="t.message || undefined"
-        :state="t.urgency === 'critical' ? 'error' : 'info'"
-        :duration="0"
-        @click="dismissToast(t.id)"
-        @close="dismissToast(t.id)"
-      />
-    </div>
+    <Dunst />
 
     <Launcher />
 

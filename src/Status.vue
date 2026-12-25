@@ -188,7 +188,7 @@ const scratchOpen = ref(false);
       v-for="[id, icon, value, name, low] in blocks"
       :key="id"
       class="wm-block-i3 i3block"
-      :class="{ 'is-low': low }"
+      :class="{ 'is-low': low, 'wm-block-extra': !['net', 'cpu', 'mem', 'bat'].includes(id) }"
       :data-block="id"
     >
       <span class="wm-sr sr-only">{{ name }}: </span>
