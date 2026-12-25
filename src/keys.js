@@ -48,7 +48,14 @@ export const BINDINGS = [
 
 export const shortcuts = BINDINGS.map(([keys, label]) => ({
   label,
-  keys: keys.split(/\s+\+\s+|\s+\/\s+|\s+/).filter(Boolean),
+  keys:
+    keys === "1 – 9"
+      ? ["1 – 9"]
+      : keys
+          .replace("1 – 0", "1–0")
+          .split(/\s+\+\s+|\s+\/\s+|\s+/)
+          .filter(Boolean)
+          .map((k) => (k.length === 1 && /[a-z]/.test(k) ? k.toUpperCase() : k)),
   rawKeys: keys,
 }));
 

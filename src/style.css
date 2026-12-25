@@ -471,6 +471,9 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
   color: inherit;
   font: inherit;
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -941,10 +944,11 @@ html.wm-active .wm .workspace-layer,
   display: flex;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .wm-tab-btn {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
   height: var(--title-h);
@@ -1046,7 +1050,7 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-help-scroll {
-  max-height: min(68dvh, 520px);
+  max-height: min(76dvh, 690px);
 }
 
 .wm-help-list {
@@ -1379,10 +1383,26 @@ html.wm-active .wm .workspace-layer,
   white-space: pre;
 }
 
+.wm .wm-photo-copy .content-detail-header h3 {
+  padding-bottom: var(--v5-size-space-6);
+  margin-bottom: var(--v5-size-space-10);
+  border-bottom: 1px solid var(--color-v5-line);
+  font-size: var(--v5-type-font-h2);
+}
+
 .wm .content-permalink {
   display: inline-flex;
   margin: 0;
   font-size: inherit;
+}
+
+.wm .wm-meta-row .content-permalink {
+  color: var(--color-v5-muted);
+}
+
+.wm .wm-meta-row .content-permalink:hover,
+.wm .wm-meta-row .content-permalink:focus-visible {
+  color: var(--color-v5-heading);
 }
 
 .wm .wm-buffer .content-entry,
@@ -1474,9 +1494,13 @@ html.wm-active .wm .workspace-layer,
   display: block;
   width: 100% !important;
   padding: 0;
-  border: 1px solid var(--color-v5-line);
+  border: var(--v5-size-hair) solid var(--color-v5-line);
   background: var(--color-v5-canvas);
   cursor: pointer;
+}
+
+.wm .wm-photos figure:first-child .photo-thumb {
+  border-color: var(--color-v5-control);
 }
 
 .wm .photo-thumb:hover,
@@ -2238,9 +2262,15 @@ html.wm-active .wm .workspace-layer,
 
   .wm-spaces .is-on,
   .wm-proc[aria-pressed="true"],
-  .wm-stack [aria-selected="true"] {
+  .wm-stack [aria-selected="true"],
+  .wm-launcher-row[data-selected="true"] {
+    forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  .wm-tab-btn[aria-selected="true"] {
+    border-bottom-color: Highlight;
   }
 }
 

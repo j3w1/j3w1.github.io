@@ -157,12 +157,12 @@ const click = (e) => {
               :href="href"
               target="_blank"
               rel="noopener"
-            >{{ name }}</a>
+            >{{ `${name} ` }}</a>
             <span
               v-else
               class="j3-terminal-t-hi"
               :style="{ flexBasis: `${colCh(line.rows)}ch`, width: `${colCh(line.rows)}ch` }"
-            >{{ name }}</span>
+            >{{ `${name} ` }}</span>
             <span>{{ note }}</span>
           </li>
         </ul>

@@ -482,6 +482,7 @@ test("home terminal keeps single-line focus/* rows, flush frame, plain identity/
   /* Workspace 5 (books) sidebar sits side-by-side in 2 grid columns; Workspace 3 (projects) names are not clipped to 28px */
   await page.locator("body").press("5");
   await expect(page).toHaveURL(/#books$/);
+  await expect(page.locator('[data-wm-window="books-library"] .wm-files-body')).toBeVisible();
   const booksCols = await page.evaluate(() =>
     getComputedStyle(document.querySelector('[data-wm-window="books-library"] .wm-files-body')).gridTemplateColumns.split(" ").length,
   );
@@ -489,6 +490,7 @@ test("home terminal keeps single-line focus/* rows, flush frame, plain identity/
 
   await page.locator("body").press("3");
   await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator('[data-wm-window="projects-table"] .project-selector').first()).toBeVisible();
   const maxProjWidth = await page.evaluate(() =>
     Math.max(0, ...[...document.querySelectorAll('[data-wm-window="projects-table"] .project-selector')].map((el) => el.getBoundingClientRect().width)),
   );

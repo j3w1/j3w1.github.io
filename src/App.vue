@@ -705,10 +705,10 @@ watch(
       <J3ScrollArea class="wm-help-scroll" label="Keyboard shortcuts">
         <dl id="help-bindings" class="wm-help-list">
           <div v-for="item in shortcuts" :key="item.rawKeys" class="j3-shortcuts-dialog-row">
-            <dd class="j3-shortcuts-dialog-label">{{ item.label }}</dd>
-            <dt class="j3-shortcuts-dialog-keys">
+            <dt class="j3-shortcuts-dialog-label">{{ item.label }}</dt>
+            <dd class="j3-shortcuts-dialog-keys">
               <J3Kbd v-for="(k, ki) in item.keys" :key="ki">{{ k }}</J3Kbd>
-            </dt>
+            </dd>
           </div>
         </dl>
       </J3ScrollArea>

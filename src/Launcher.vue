@@ -250,41 +250,41 @@ const onBackdrop = (e) => {
         </div>
         <J3ScrollArea class="j3-command-palette-scroll wm-launcher-scroll" label="Matching commands">
           <div id="command-results" role="listbox" aria-label="Matching commands">
-            <template v-if="matches.length">
-              <template v-for="grp in groupedMatches" :key="grp.name">
-                <div class="j3-command-palette-group" role="presentation">
-                  <span>{{ grp.name }}</span>
-                  <small>{{ grp.items.length }}</small>
-                </div>
-                <div
-                  v-for="item in grp.items"
-                  :key="item.label"
-                  class="j3-command-palette-option wm-launcher-row"
-                  :data-selected="item.flatIndex === sel ? 'true' : undefined"
+            <template v-for="grp in groupedMatches" :key="grp.name">
+              <div class="j3-command-palette-group" role="presentation">
+                <span>{{ grp.name }}</span>
+                <small>{{ grp.items.length }}</small>
+              </div>
+              <div
+                v-for="item in grp.items"
+                :key="item.label"
+                role="none"
+                class="j3-command-palette-option wm-launcher-row"
+                :data-selected="item.flatIndex === sel ? 'true' : undefined"
+                @pointerenter="sel = item.flatIndex"
+                @mousedown.prevent
+                @click="runSelection(item)"
+              >
+                <span v-if="item.flatIndex === sel" class="j3-command-palette-tick" aria-hidden="true">
+                  <J3Icon name="check" :size="12" />
+                </span>
+                <button
+                  :id="`command-result-${item.flatIndex}`"
+                  type="button"
+                  role="option"
+                  tabindex="-1"
+                  class="j3-command-palette-text wm-launcher-hit"
+                  :class="{ 'is-selected': item.flatIndex === sel }"
+                  :aria-selected="String(item.flatIndex === sel)"
                   @pointerenter="sel = item.flatIndex"
-                  @mousedown.prevent
-                  @click="runSelection(item)"
-                >
-                  <span v-if="item.flatIndex === sel" class="j3-command-palette-tick" aria-hidden="true">
-                    <J3Icon name="check" :size="12" />
-                  </span>
-                  <button
-                    :id="`command-result-${item.flatIndex}`"
-                    type="button"
-                    role="option"
-                    class="j3-command-palette-text wm-launcher-hit"
-                    :class="{ 'is-selected': item.flatIndex === sel }"
-                    :aria-selected="String(item.flatIndex === sel)"
-                    @pointerenter="sel = item.flatIndex"
-                  >{{ item.label }}</button>
-                  <span v-if="item.shortcut" class="j3-command-palette-option-keys" aria-hidden="true">
-                    <J3Kbd v-for="(k, ki) in item.shortcut" :key="ki">{{ k }}</J3Kbd>
-                  </span>
-                </div>
-              </template>
+                >{{ item.label }}</button>
+                <span v-if="item.shortcut" class="j3-command-palette-option-keys" aria-hidden="true">
+                  <J3Kbd v-for="(k, ki) in item.shortcut" :key="ki">{{ k }}</J3Kbd>
+                </span>
+              </div>
             </template>
-            <p v-else class="j3-command-palette-empty">Press Enter to run as i3-msg.</p>
           </div>
+          <p v-if="!matches.length" class="j3-command-palette-empty">Press Enter to run as i3-msg.</p>
         </J3ScrollArea>
       </div>
       <footer class="j3-command-palette-footer">
