@@ -2,7 +2,7 @@
 /* Thunar rebuilt on @j3w1/ui 5.1.0 J3FileBrowser (explorer: true) wired to
    the unified /home/j3w1 VFS, with active-tab synchronization. */
 import { J3Button, J3Cluster, J3FileBrowser, J3TextField } from "@j3w1/ui";
-import { computed, nextTick, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref, watch } from "vue";
 import { ORIGIN, photoEntries, selectedSlugs } from "../content.js";
 import { liveFiles, readVfsText, vfsTick, walkVfs } from "../vfs.js";
 import { notify, ui, wm } from "../wm.js";
@@ -36,6 +36,15 @@ const activeTabId = ref(tabs.value[0].id);
 const activeTab = computed(() => tabs.value.find((t) => t.id === activeTabId.value) ?? tabs.value[0]);
 const expanded = ref(["home", "photography", ".config"]);
 const selected = ref(props.gallery ? (photoEntries.value[0]?.slug ?? "") : "projects");
+watch(
+  photoEntries,
+  (list) => {
+    if (props.gallery && !selected.value && list.length) {
+      selected.value = selectedSlugs.photography || list[0].slug;
+    }
+  },
+  { immediate: true },
+);
 const clipboard = ref(null);
 const showHidden = ref(true);
 const renaming = ref(false);

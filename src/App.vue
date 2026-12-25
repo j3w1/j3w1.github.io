@@ -459,8 +459,17 @@ const focusActiveSection = () => {
   document.getElementById(active.value)?.focus({ preventScroll: true });
 };
 
-const closeHelp = () => { ui.help = false; };
 const onHelpCancel = () => { ui.help = false; };
+watch(
+  () => ui.help,
+  (open) => {
+    if (open) {
+      nextTick(() => {
+        document.querySelector("#keyboard-help .j3-dialog-close")?.setAttribute("data-close-help", "");
+      });
+    }
+  },
+);
 </script>
 <template>
   <J3Provider
@@ -693,22 +702,16 @@ const onHelpCancel = () => { ui.help = false; };
       :selectable="false"
       @cancel="onHelpCancel"
     >
-      <template #header-actions>
-        <J3Button variant="tertiary" data-close-help aria-label="Close help" @click="closeHelp">×</J3Button>
-      </template>
       <J3ScrollArea class="wm-help-scroll" label="Keyboard shortcuts">
         <dl id="help-bindings" class="wm-help-list">
           <div v-for="item in shortcuts" :key="item.rawKeys" class="j3-shortcuts-dialog-row">
+            <dd class="j3-shortcuts-dialog-label">{{ item.label }}</dd>
             <dt class="j3-shortcuts-dialog-keys">
               <J3Kbd v-for="(k, ki) in item.keys" :key="ki">{{ k }}</J3Kbd>
             </dt>
-            <dd class="j3-shortcuts-dialog-label">{{ item.label }}</dd>
           </div>
         </dl>
       </J3ScrollArea>
-      <template #footer>
-        <a href="/wiki/">full guide</a>
-      </template>
     </J3Dialog>
 
     <J3Lightbox

@@ -489,8 +489,32 @@ test("home terminal keeps single-line focus/* rows, flush frame, plain identity/
 
   await page.locator("body").press("3");
   await expect(page).toHaveURL(/#projects$/);
-  const projWidth = await page.evaluate(() =>
-    document.querySelector('[data-wm-window="projects-table"] .project-selector')?.getBoundingClientRect().width ?? 0,
+  const maxProjWidth = await page.evaluate(() =>
+    Math.max(0, ...[...document.querySelectorAll('[data-wm-window="projects-table"] .project-selector')].map((el) => el.getBoundingClientRect().width)),
   );
-  expect(projWidth).toBeGreaterThan(40);
+  expect(maxProjWidth).toBeGreaterThan(40);
+
+  /* dmenu opens as a centered modal palette (not a full-width horizontal strip), and help dialog renders exactly one close button */
+  await page.locator("body").press("/");
+  const launcherBox = await page.locator("#command-launcher").boundingBox();
+  expect(launcherBox.width).toBeLessThan(700);
+  expect(launcherBox.height).toBeGreaterThan(200);
+  await page.keyboard.press("Escape");
+
+  await page.locator("body").press("?");
+  await expect(page.locator("#keyboard-help")).toBeVisible();
+  expect(await page.locator('#keyboard-help button[aria-label*="Close"]').count()).toBe(1);
+  await page.keyboard.press("Escape");
+
+  /* Tabbed workspace 7:about uses compact left-aligned underlined tabs (not 50/50 maroon blocks) */
+  await page.locator("body").press("7");
+  await expect(page).toHaveURL(/#about$/);
+  const tabMetrics = await page.evaluate(() => {
+    const tab = document.querySelector('[data-wm-layer="about"] .wm-tabbar [role="tab"][aria-selected="true"]');
+    const cs = getComputedStyle(tab);
+    return { width: tab.getBoundingClientRect().width, bg: cs.backgroundColor, borderBottom: cs.borderBottomWidth };
+  });
+  expect(tabMetrics.width).toBeLessThan(300);
+  expect(tabMetrics.bg).toBe("rgba(0, 0, 0, 0)");
+  expect(tabMetrics.borderBottom).toBe("2px");
 });

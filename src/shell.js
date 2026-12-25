@@ -60,7 +60,7 @@ export const uptime = () => {
 
 const whoamiLines = () => [
   { kind: "identity", parts: [[`${site.identity.name} / ${site.identity.alternateName}`, "bold"]] },
-  { parts: [[site.identity.role]] },
+  { parts: [[site.identity.role.toLowerCase()]] },
 ];
 
 const pairs = (list, tone = "key", kind = "") => {
@@ -457,7 +457,7 @@ export const createShell = (id) => {
     sh.lines.push(
       { path: "~", cmd: "whoami" },
       ...whoamiLines(),
-      { path: "~", cmd: "cat ~/j3w1/README" },
+      { path: "~", cmd: "cat README" },
       ...site.home.readme.map((l) => ({ parts: [[l]] })),
       { path: "~", cmd: "printf '%s\\n' focus/*" },
       { kind: "list", rows: site.home.focus.map((f) => [`focus/${f.name}`, f.text, null]) },

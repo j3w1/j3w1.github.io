@@ -26,7 +26,7 @@ const openEntry = (slug) => {
 };
 </script>
 <template>
-  <Vim v-if="reader" :name="activeEntry ? `${activeEntry.slug}.md` : '[No Name]'" pos="1,1" :plain="Boolean(activeEntry)">
+  <Vim v-if="reader" :name="activeEntry ? `${activeEntry.slug}.md` : '[No Name]'" :pos="activeEntry ? '1,1' : '0,0'" :plain="Boolean(activeEntry)">
     <div data-content-detail="writing">
       <template v-if="activeEntry">
         <header class="content-detail-header">

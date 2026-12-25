@@ -434,130 +434,26 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
   margin-left: auto;
 }
 
-/* dmenu / rofi launcher */
+/* dmenu command palette (styled on @j3w1/ui J3CommandPalette tokens) */
 .wm-launcher:not([open]) {
   display: none;
 }
 
-.wm-launcher {
-  position: relative;
-  z-index: 90;
+.wm-launcher-body {
   display: flex;
-  flex: none;
-  align-items: center;
-  min-height: 28px;
-  border-bottom: 1px solid var(--color-v5-active);
-  background: var(--color-v5-canvas);
-  color: var(--color-v5-text);
-  overflow: hidden;
-}
-
-.wm-launcher--rofi {
-  position: fixed;
-  top: 56px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(560px, calc(100vw - 24px));
   flex-direction: column;
-  align-items: stretch;
-  border: 1px solid var(--color-v5-active);
-  box-shadow: var(--site-shadow-floating);
+  min-height: 0;
+  padding: var(--v5-size-space-12) var(--v5-size-space-16) var(--v5-size-space-8);
 }
 
-.wm-launcher-form {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--v5-size-space-6);
-  min-width: 180px;
-  padding: 0 var(--v5-size-space-8);
-  border-right: 1px solid var(--color-v5-line);
-}
-
-.wm-launcher--rofi .wm-launcher-form {
-  border-right: 0;
-  border-bottom: 1px solid var(--color-v5-line);
-  padding: var(--v5-size-space-6) var(--v5-size-space-10);
-}
-
-.wm-launcher-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--v5-size-space-6);
+.wm-launcher-scroll {
+  height: min(50dvh, 360px);
   width: 100%;
 }
 
-.wm-launcher-prefix {
-  color: var(--color-v5-active);
-  font-weight: 700;
-}
-
-.wm-launcher-input {
-  flex: 1;
-  min-width: 120px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--color-v5-heading);
-  font: inherit;
-}
-
-.wm-launcher-results {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: stretch;
-  overflow: hidden;
-}
-
-.wm-launcher--rofi .wm-launcher-results {
-  flex-direction: column;
-}
-
-.wm-launcher-results li {
-  display: flex;
-  flex: none;
-}
-
-.wm-launcher-results button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--v5-size-space-8);
-  height: 28px;
-  padding: 0 var(--v5-size-space-10);
-  border: 0;
-  border-right: 1px solid var(--color-v5-hairline);
-  background: transparent;
-  color: var(--color-v5-text);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.wm-launcher--rofi .wm-launcher-results button {
-  width: 100%;
-  justify-content: space-between;
-  border-right: 0;
-  border-bottom: 1px solid var(--color-v5-hairline);
-}
-
-.wm-launcher-results button:hover,
-.wm-launcher-results button.is-selected {
-  background: var(--color-v5-select);
-  color: var(--color-v5-heading);
-}
-
-.wm-launcher-note {
+.wm-launcher .j3-command-palette-empty {
+  padding: var(--v5-size-space-12) var(--v5-size-space-8);
   color: var(--color-v5-muted);
-  font-size: var(--v5-type-font-caption);
-}
-
-.wm-launcher-empty {
-  padding: 0 var(--v5-size-space-10);
-  color: var(--color-v5-muted);
-  line-height: 28px;
 }
 
 /* Desktop tiles */
@@ -576,6 +472,14 @@ html.wm-active .wm .workspace {
   inset: 0;
   width: 100%;
   height: 100%;
+  outline: 0;
+}
+
+.wm .workspace:focus,
+.wm .workspace:focus-visible,
+.wm .wm-desk:focus,
+.wm .wm-desk:focus-visible {
+  outline: 0;
 }
 
 html.wm-active .wm .workspace-layer,
@@ -1022,12 +926,13 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-tab-btn {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
+  max-width: 100%;
   height: var(--title-h);
-  padding: 0 8px;
+  padding: 0 var(--v5-size-space-8);
   border: 0;
-  border-right: 1px solid var(--color-v5-hairline);
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--color-v5-muted);
   font-family: inherit;
@@ -1039,13 +944,16 @@ html.wm-active .wm .workspace-layer,
   cursor: pointer;
 }
 
-.wm-tab-btn:last-child {
-  border-right: 0;
+.wm-tab-btn:hover {
+  background: var(--color-v5-hover);
+  color: var(--color-v5-text);
 }
 
 .wm-tab-btn[aria-selected="true"] {
-  background: var(--color-v5-select);
+  background: transparent;
   color: var(--color-v5-heading);
+  font-weight: 700;
+  border-bottom-color: var(--color-v5-accent);
 }
 
 .wm-tab-btn:focus-visible {
@@ -1062,6 +970,7 @@ html.wm-active .wm .workspace-layer,
 
 .wm-stack button,
 .wm-tabbar-stacked .wm-tab-btn {
+  width: 100%;
   height: var(--title-h);
   padding: 0 8px;
   border: 0;
@@ -1070,6 +979,7 @@ html.wm-active .wm .workspace-layer,
   color: var(--color-v5-muted);
   font-size: var(--v5-type-font-caption);
   font-family: inherit;
+  font-weight: 400;
   text-align: start;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1081,6 +991,8 @@ html.wm-active .wm .workspace-layer,
 .wm-tabbar-stacked .wm-tab-btn[aria-selected="true"] {
   background: var(--color-v5-select);
   color: var(--color-v5-heading);
+  font-weight: 400;
+  border-bottom-color: var(--color-v5-hairline);
 }
 
 .wm-dock {
@@ -1116,7 +1028,17 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-help-scroll {
-  max-height: min(62dvh, 460px);
+  max-height: min(68dvh, 520px);
+}
+
+.wm-help-list {
+  margin: 0;
+  padding: 0;
+}
+
+.wm-help-list dd,
+.wm-help-list dt {
+  margin: 0;
 }
 
 .wm-help-intro {
@@ -1440,10 +1362,8 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm .content-permalink {
-  display: inline;
+  display: inline-flex;
   margin: 0;
-  color: var(--color-v5-sky);
-  text-decoration: underline;
   font-size: inherit;
 }
 

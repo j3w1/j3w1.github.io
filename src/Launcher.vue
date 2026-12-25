@@ -1,7 +1,8 @@
 <script setup>
-/* dmenu command launcher: exact/prefix/substring/alias/subsequence ranking,
-   arrow wrap, pointerenter hover selection, Escape focus restore, and i3-msg fall-through. */
-import { J3ScrollArea } from "@j3w1/ui";
+/* dmenu command launcher styled on @j3w1/ui J3CommandPalette tokens:
+   exact/prefix/substring/alias/subsequence ranking, grouped catalogue, arrow wrap,
+   pointerenter hover selection, Escape focus restore, and i3-msg fall-through. */
+import { J3Icon, J3Kbd, J3ScrollArea } from "@j3w1/ui";
 import { computed, nextTick, ref, watch } from "vue";
 import { site } from "./content.js";
 import { allWorkspaces, announce, notify, ui, wm } from "./wm.js";
@@ -11,6 +12,37 @@ const inputEl = ref(null);
 const query = ref("");
 const sel = ref(0);
 let returnFocus = null;
+
+const GROUP_ORDER = ["Run", "Open", "Window", "Workspace", "Session"];
+const groupOf = (l) => (
+  /^exec|^wallpaper|^vim|^picom/.test(l)
+    ? "Run"
+    : /^open|^help|^rofi/.test(l)
+      ? "Open"
+      : /^(i3exit|exit|lock|boot|notify|dunstctl|restart|reload)/.test(l)
+        ? "Session"
+        : /workspace|rename/.test(l)
+          ? "Workspace"
+          : "Window"
+);
+const KEYS_OF = {
+  "layout tabbed": ["W"],
+  "layout stacking": ["S"],
+  "layout toggle split": ["E"],
+  "fullscreen toggle": ["F"],
+  kill: ["Q"],
+  restart: ["Shift", "R"],
+  reload: ["Shift", "C"],
+  "mode resize": ["R"],
+  "mode system": ["0"],
+  "split h": ["B"],
+  "split v": ["V"],
+  "scratchpad show": ["-"],
+  "bar mode toggle": ["M"],
+  "focus parent": ["A"],
+  "exec urxvt": ["Alt", "Enter"],
+  rofi: ["Alt", "Tab"],
+};
 
 const catalogue = computed(() => {
   if (!ui.menu) return [];
@@ -23,7 +55,11 @@ const catalogue = computed(() => {
     { label: "open github", aliases: "profile", run: () => window.open(site.identity.github, "_blank", "noopener") },
     { label: "help", aliases: "keys shortcuts", run: () => { ui.help = true; } },
   ];
-  return [...base, ...wm.commands()];
+  return [...base, ...wm.commands()].map((c) => ({
+    ...c,
+    group: groupOf(c.label),
+    shortcut: KEYS_OF[c.label] ?? null,
+  }));
 });
 
 const scoreItem = (item, q) => {
@@ -35,7 +71,6 @@ const scoreItem = (item, q) => {
   if (label.includes(q)) return 2;
   if (aliases.split(/\s+/).some((tok) => tok === q || tok.startsWith(q))) return 3;
   if (aliases.includes(q)) return 4;
-  /* Subsequence match */
   const hay = `${label} ${aliases}`;
   let idx = 0;
   for (const ch of q) {
@@ -48,15 +83,41 @@ const scoreItem = (item, q) => {
 
 const matches = computed(() => {
   const q = query.value.trim().toLowerCase();
-  return catalogue.value
-    .map((item, order) => ({ item, rank: scoreItem(item, q), order }))
-    .filter((x) => x.rank >= 0)
-    .sort((a, b) => a.rank - b.rank || a.order - b.order)
-    .map((x) => x.item);
+  const scored = catalogue.value
+    .map((item, order) => ({
+      item,
+      rank: scoreItem(item, q),
+      groupRank: GROUP_ORDER.indexOf(item.group),
+      order,
+    }))
+    .filter((x) => x.rank >= 0);
+  if (!q) {
+    scored.sort((a, b) => a.groupRank - b.groupRank || a.order - b.order);
+  } else {
+    scored.sort((a, b) => a.rank - b.rank || a.groupRank - b.groupRank || a.order - b.order);
+  }
+  return scored.map((x, flatIndex) => ({ ...x.item, flatIndex }));
+});
+
+const groupedMatches = computed(() => {
+  const q = query.value.trim();
+  if (q) return [{ name: "Matches", items: matches.value }];
+  const groups = [];
+  for (const name of GROUP_ORDER) {
+    const items = matches.value.filter((item) => item.group === name);
+    if (items.length) groups.push({ name, items });
+  }
+  return groups;
 });
 
 watch(matches, (list) => {
   if (sel.value >= list.length) sel.value = 0;
+});
+
+watch(sel, (idx) => {
+  nextTick(() => {
+    document.getElementById(`command-result-${idx}`)?.scrollIntoView({ block: "nearest" });
+  });
 });
 
 const activeOptionId = computed(() => (matches.value.length ? `command-result-${sel.value}` : undefined));
@@ -150,47 +211,85 @@ const onBackdrop = (e) => {
   <dialog
     id="command-launcher"
     ref="dlg"
-    class="wm-launcher"
+    class="j3-command-palette wm-launcher"
     aria-label="dmenu command launcher"
     @cancel.prevent="close(true)"
     @click="onBackdrop"
   >
-    <div class="wm-launcher-bar">
-      <span id="command-prefix" class="wm-launcher-prefix">{{ ui.prefix }}</span>
-      <input
-        id="command-input"
-        ref="inputEl"
-        v-model="query"
-        class="wm-launcher-input"
-        type="text"
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded="true"
-        aria-controls="command-results"
-        :aria-activedescendant="activeOptionId"
-        aria-label="Run command"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        placeholder="Type an i3 command or program…"
-        @keydown="onKey"
-      >
+    <div class="j3-command-palette-content">
+      <header class="j3-command-palette-header">
+        <h2 class="j3-command-palette-title"><span id="command-prefix">{{ ui.prefix }}</span> dmenu</h2>
+        <button type="button" class="j3-command-palette-close" aria-label="Close" @click="close(true)">
+          <J3Icon name="close" :size="16" />
+        </button>
+      </header>
+      <div class="j3-command-palette-body wm-launcher-body">
+        <div class="j3-command-palette-input-box">
+          <span class="j3-command-palette-search-icon" aria-hidden="true">
+            <J3Icon name="search" :size="14" />
+          </span>
+          <input
+            id="command-input"
+            ref="inputEl"
+            v-model="query"
+            class="j3-command-palette-input"
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            aria-controls="command-results"
+            :aria-activedescendant="activeOptionId"
+            aria-label="Run command"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Search by name or task"
+            @keydown="onKey"
+          >
+          <span class="j3-command-palette-count">{{ matches.length }}</span>
+        </div>
+        <J3ScrollArea class="j3-command-palette-scroll wm-launcher-scroll" label="Matching commands">
+          <div id="command-results" role="listbox" aria-label="Matching commands">
+            <template v-if="matches.length">
+              <template v-for="grp in groupedMatches" :key="grp.name">
+                <div class="j3-command-palette-group" role="presentation">
+                  <span>{{ grp.name }}</span>
+                  <small>{{ grp.items.length }}</small>
+                </div>
+                <button
+                  v-for="item in grp.items"
+                  :id="`command-result-${item.flatIndex}`"
+                  :key="item.label"
+                  type="button"
+                  role="option"
+                  class="j3-command-palette-option"
+                  :class="{ 'is-selected': item.flatIndex === sel }"
+                  :aria-selected="String(item.flatIndex === sel)"
+                  @pointerenter="sel = item.flatIndex"
+                  @mousedown.prevent
+                  @click="runSelection(item)"
+                >
+                  <span v-if="item.flatIndex === sel" class="j3-command-palette-tick" aria-hidden="true">
+                    <J3Icon name="check" :size="12" />
+                  </span>
+                  <span class="j3-command-palette-text">{{ item.label }}</span>
+                  <span v-if="item.shortcut" class="j3-command-palette-option-keys" aria-hidden="true">
+                    <J3Kbd v-for="(k, ki) in item.shortcut" :key="ki">{{ k }}</J3Kbd>
+                  </span>
+                </button>
+              </template>
+            </template>
+            <p v-else class="j3-command-palette-empty">Press Enter to run as i3-msg.</p>
+          </div>
+        </J3ScrollArea>
+      </div>
+      <footer class="j3-command-palette-footer">
+        <div class="j3-command-palette-keys">
+          <J3Kbd>↑</J3Kbd><J3Kbd>↓</J3Kbd><span>Move</span>
+          <J3Kbd>Enter</J3Kbd><span>Open</span>
+          <J3Kbd>Esc</J3Kbd><span>Close</span>
+        </div>
+      </footer>
     </div>
-    <J3ScrollArea class="wm-launcher-scroll" label="Matching commands">
-      <ul id="command-results" class="wm-launcher-results" role="listbox">
-        <li
-          v-for="(item, i) in matches"
-          :id="`command-result-${i}`"
-          :key="item.label"
-          role="option"
-          class="wm-launcher-option"
-          :class="{ 'is-selected': i === sel }"
-          :aria-selected="String(i === sel)"
-          @pointerenter="sel = i"
-          @mousedown.prevent
-          @click="runSelection(item)"
-        >{{ item.label }}</li>
-      </ul>
-    </J3ScrollArea>
   </dialog>
 </template>

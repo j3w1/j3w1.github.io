@@ -1,7 +1,7 @@
 <script setup>
 /* Photography viewer: lazy-loaded true-aspect thumbnails, exact metadata parity
    with prerendered photography pages, and J3Lightbox zoom. */
-import { J3EmptyState, J3Prose, J3ScrollArea } from "@j3w1/ui";
+import { J3EmptyState, J3Link, J3Prose, J3ScrollArea } from "@j3w1/ui";
 import { computed } from "vue";
 import { metaLine, photoEntries, selectedSlugs } from "../content.js";
 import { ui } from "../wm.js";
@@ -37,7 +37,7 @@ const srcsetOf = (img) =>
             <div class="wm-meta-row">
               <p class="wm-meta content-meta">{{ metaLine("photography", activeEntry) }}</p>
               <span class="wm-meta-sep" aria-hidden="true"> · </span>
-              <a class="content-permalink j3-link" :href="`/photography/${activeEntry.slug}/`" target="_blank" rel="noopener">permalink</a>
+              <J3Link class="content-permalink" :href="`/photography/${activeEntry.slug}/`" target="_blank">permalink</J3Link>
             </div>
           </header>
         </J3Prose>
