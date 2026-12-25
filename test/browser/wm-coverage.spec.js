@@ -479,7 +479,7 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
   await expect(page.locator("#command-prefix")).toHaveText(":");
   await page.keyboard.press("Escape");
 
-  /* Resize mode: h/l resizes by 5 ppt, Shift+l by 10 ppt. */
+  /* Resize mode: h/l resizes by 5 ppt, Shift+ArrowRight by 10 ppt. */
   const widthBefore = (await rect(page, "home-terminal")).w;
   await page.locator('[data-wm-window="home-terminal"]').focus();
   await page.keyboard.press("r");
@@ -487,7 +487,7 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
   await page.keyboard.press("l");
   await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth > w, widthBefore);
   const widthAfter5 = (await rect(page, "home-terminal")).w;
-  await page.keyboard.press("Shift+L");
+  await page.keyboard.press("Shift+ArrowRight");
   await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth > w, widthAfter5);
   const widthAfter15 = (await rect(page, "home-terminal")).w;
   expect(widthAfter15 - widthAfter5).toBeGreaterThan(widthAfter5 - widthBefore);
@@ -543,7 +543,8 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
   await page.keyboard.press("Shift+R");
 
   /* System mode: 0 -> l locks; 0 -> e logs out. */
-  await page.locator("body").press("0");
+  await page.locator('[data-wm-window="home-files"]').focus();
+  await page.keyboard.press("0");
   await expect(page.locator("#wm-mode")).toContainText("(l)ock");
   await page.keyboard.press("l");
   await expect(page.locator("#wm-mode")).toBeHidden();
@@ -551,7 +552,8 @@ test("keyboard bindings cover move, split, stacked, back-and-forth move, scratch
   await page.keyboard.press("a");
   await expect(page.locator("#lockscreen")).toBeHidden();
 
-  await page.locator("body").press("0");
+  await page.locator('[data-wm-window="home-files"]').focus();
+  await page.keyboard.press("0");
   await page.keyboard.press("e");
   await expect(page.locator("#wm-mode")).toBeHidden();
   await expect(page.locator("#greeter")).toBeVisible();
