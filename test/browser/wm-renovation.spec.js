@@ -4,12 +4,12 @@
    New tab active-tab sync, and desktop/phone layout invariants. */
 
 import { expect, test } from "@playwright/test";
-import { startSiteFixture } from "../browser-fixture-server.mjs";
+import { startBrowserFixture } from "../browser-fixture-server.mjs";
 
 let fixture;
 
 test.beforeAll(async () => {
-  fixture = await startSiteFixture();
+  fixture = await startBrowserFixture();
 });
 
 test.afterAll(async () => {
