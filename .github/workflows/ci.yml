@@ -31,6 +31,12 @@ jobs:
       # One gate for every generated artifact: the site blocks, fonts, the
       # theme block, the preload list, the content index and pages, the
       # sitemap, the feed, and the committed Blob client bundle.
+      - name: Cache pinned font sources
+        uses: actions/cache@v6
+        with:
+          path: .cache/fonts
+          key: fonts-${{ hashFiles('scripts/lib/fonts.mjs') }}
+          restore-keys: fonts-
       - name: Generated artifacts are current
         run: npm run check
 

@@ -20,13 +20,13 @@
    Every face is served with ?v=<content hash>, written into site.css and the
    preload links by this generator; the shared dated token never touches fonts. */
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import subsetFont from "subset-font";
 
 const RELEASE = "v3.5.1";
-const SOURCES = {
+export const SOURCES = {
   regular: {
     url: `https://raw.githubusercontent.com/ryanoasis/nerd-fonts/${RELEASE}/patched-fonts/SourceCodePro/SauceCodeProNerdFontMono-Regular.ttf`,
     sha256: "cbfe6a91123b9d78a1b593cb2efa10a806a704490e3cea6b894078b86d67c0b1",
@@ -131,21 +131,125 @@ export const collectIconCodepoints = async (repoRoot) => {
   return { icons: [...codepoints].sort((a, b) => a - b), cjk: [...cjk].sort((a, b) => a - b) };
 };
 
-const ensureSource = async (repoRoot, key) => {
-  const { url, sha256: expected } = SOURCES[key];
+const DEFAULT_MAX_ATTEMPTS = 4;
+const DEFAULT_BASE_DELAY_MS = 1000;
+const DEFAULT_MAX_DELAY_MS = 10_000;
+const DEFAULT_TIMEOUT_MS = 60_000;
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const isRetryableStatus = (status) =>
+  status === 408 || status === 429 || (status >= 500 && status <= 599);
+
+const parseRetryAfterMs = (header, now = Date.now) => {
+  if (typeof header !== "string") return null;
+  const trimmed = header.trim();
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) return Number.parseInt(trimmed, 10) * 1000;
+  const at = Date.parse(trimmed);
+  return Number.isFinite(at) ? Math.max(0, at - now()) : null;
+};
+
+const retryDelayMs = (attempt, retryAfter, { baseDelayMs, maxDelayMs, now = Date.now }) => {
+  const backoff = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1));
+  const hinted = parseRetryAfterMs(retryAfter, now);
+  if (hinted === null) return backoff;
+  return Math.min(maxDelayMs, Math.max(backoff, hinted));
+};
+
+const formatError = (error) => {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = typeof error?.cause?.code === "string" ? error.cause.code : "";
+  return code && !message.includes(code) ? `${message} (${code})` : message;
+};
+
+const downloadSource = async (
+  { url, sha256: expected },
+  {
+    fetchImpl = fetch,
+    sleep = defaultSleep,
+    now = Date.now,
+    maxAttempts = DEFAULT_MAX_ATTEMPTS,
+    baseDelayMs = DEFAULT_BASE_DELAY_MS,
+    maxDelayMs = DEFAULT_MAX_DELAY_MS,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+  } = {},
+) => {
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
+    throw new Error("maxAttempts must be a positive integer");
+  }
+  if (!Number.isFinite(baseDelayMs) || baseDelayMs < 0) {
+    throw new Error("baseDelayMs must be a non-negative finite number");
+  }
+  if (!Number.isFinite(maxDelayMs) || maxDelayMs < 0) {
+    throw new Error("maxDelayMs must be a non-negative finite number");
+  }
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 0) {
+    throw new Error("timeoutMs must be a non-negative finite number");
+  }
+
+  const fileName = path.basename(url);
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let response;
+    let buffer;
+    try {
+      response = timeoutMs > 0
+        ? await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) })
+        : await fetchImpl(url);
+      if (response.ok) {
+        buffer = Buffer.from(await response.arrayBuffer());
+      }
+    } catch (error) {
+      if (attempt === maxAttempts) {
+        throw new Error(
+          `could not download ${url}: ${formatError(error)}${attempt > 1 ? ` (after ${attempt} attempts)` : ""}`,
+          { cause: error },
+        );
+      }
+      await sleep(retryDelayMs(attempt, null, { baseDelayMs, maxDelayMs, now }));
+      continue;
+    }
+
+    if (!response.ok) {
+      await response.body?.cancel?.().catch(() => {});
+      if (!isRetryableStatus(response.status) || attempt === maxAttempts) {
+        throw new Error(
+          `could not download ${url}: ${response.status}${attempt > 1 ? ` (after ${attempt} attempts)` : ""}`,
+        );
+      }
+      const retryAfter = response.headers?.get?.("retry-after") ?? null;
+      await sleep(retryDelayMs(attempt, retryAfter, { baseDelayMs, maxDelayMs, now }));
+      continue;
+    }
+
+    const actual = sha256(buffer);
+    if (actual !== expected) {
+      throw new Error(`${fileName} checksum ${actual} does not match the pinned ${expected}`);
+    }
+    return buffer;
+  }
+};
+
+export const ensureSource = async (repoRoot, key, { sources = SOURCES, ...options } = {}) => {
+  const source = sources && Object.hasOwn(sources, key) ? sources[key] : null;
+  if (!source) throw new Error(`unknown font source: ${key}`);
+  const { url, sha256: expected } = source;
   const cacheDir = path.join(repoRoot, ".cache", "fonts");
   const target = path.join(cacheDir, path.basename(url));
   try {
     const cached = await fs.readFile(target);
     if (sha256(cached) === expected) return cached;
   } catch { /* not cached yet */ }
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`could not download ${url}: ${response.status}`);
-  const buffer = Buffer.from(await response.arrayBuffer());
-  const actual = sha256(buffer);
-  if (actual !== expected) throw new Error(`${path.basename(url)} checksum ${actual} does not match the pinned ${expected}`);
+  const buffer = await downloadSource(source, options);
   await fs.mkdir(cacheDir, { recursive: true });
-  await fs.writeFile(target, buffer);
+  const temp = path.join(cacheDir, `.${path.basename(target)}.${process.pid}.${randomUUID()}.tmp`);
+  try {
+    await fs.writeFile(temp, buffer);
+    await fs.rename(temp, target);
+  } catch (error) {
+    await fs.rm(temp, { force: true }).catch(() => {});
+    throw error;
+  }
   return buffer;
 };
 
