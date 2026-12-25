@@ -72,7 +72,7 @@ const onTermKey = (e) => {
 
 onMounted(() => {
   seen = new ResizeObserver(() => {
-    if (box.value) height.value = Math.max(120, box.value.clientHeight + 2);
+    if (box.value) height.value = Math.max(120, box.value.clientHeight);
   });
   seen.observe(box.value);
   document.addEventListener("selectionchange", readSelection);
