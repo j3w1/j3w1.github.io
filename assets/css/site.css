@@ -202,6 +202,7 @@ html[data-boot="greeter"] body::before {
   inset: 0;
   z-index: var(--wm-z-curtain);
   background: var(--color-v5-canvas);
+  pointer-events: none;
 }
 
 html:not(.wm-active) .wm-empty {

@@ -50,8 +50,12 @@ alias fetch='fastfetch'
 alias cfg='vim ~/.config/i3/config'
 `;
 
+const BASE_I3_CONFIG = (dotfile("i3-config") ?? "")
+  .trimEnd()
+  .replace(/^(gaps\s+(?:inner|outer)\s+-?\d+)$/gm, "# $1 (configured at top)");
+
 export const liveFiles = reactive({
-  ".config/i3/config": LIVE_I3_HEADER + (dotfile("i3-config") ?? "").trimEnd(),
+  ".config/i3/config": LIVE_I3_HEADER + BASE_I3_CONFIG,
   ".zshrc": ZSHRC_DEFAULT.trimEnd(),
 });
 

@@ -7,6 +7,7 @@ import "@j3w1/ui/styles.css";
 import "./style.css";
 import { isSelfTest, supported } from "../assets/js/wm/session.js";
 import App from "./App.vue";
+import { handleSpawnError } from "./wm.js";
 
 const html = document.documentElement;
 const fail = () => {
@@ -26,6 +27,17 @@ if (!supported()) {
       /* Verify the static fallback workspace inventory before handing over. */
       document.querySelectorAll("[data-wm-layer]");
       const app = createApp(App);
+      app.config.errorHandler = (_err, instance) => {
+        let cur = instance?.$;
+        while (cur) {
+          if (cur.props?.win?.spawned) {
+            handleSpawnError(cur.props.win.id);
+            return;
+          }
+          cur = cur.parent;
+        }
+        handleSpawnError();
+      };
       app.directive("j3-selectable", vJ3Selectable);
       app.directive("j3-scroll", vJ3Scroll);
       app.directive("j3-tooltip", vJ3Tooltip);

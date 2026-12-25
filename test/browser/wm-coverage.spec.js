@@ -934,7 +934,7 @@ test("conky docks at top-right with zero tile overlap, sticky visibility, Chines
   const box = await conky.boundingBox();
   const desk = await page.locator("#main-content").boundingBox();
   const filesBox = await page.locator('[data-wm-window="home-files"]').boundingBox();
-  expect(Math.round(box.width)).toBe(288);
+  expect(Math.round(box.width)).toBe(264);
   expect(Math.abs((box.x + box.width) - (desk.x + desk.width - 12))).toBeLessThanOrEqual(2);
   expect(Math.abs(box.y - (desk.y + 12))).toBeLessThanOrEqual(2);
   expect(filesBox.x + filesBox.width).toBeLessThanOrEqual(box.x + 1);

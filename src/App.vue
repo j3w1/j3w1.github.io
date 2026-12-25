@@ -323,12 +323,17 @@ const hasHorizontalScrollRoom = (startEl) => {
   return false;
 };
 
+const setPullTransform = (pxVal) => {
+  pull.value = pxVal;
+  if (desk.value) desk.value.style.transform = pxVal ? `translate3d(${pxVal}px, 0px, 0px)` : "";
+};
+
 const onDeskPointerDown = (e) => {
   if (e.pointerType !== "touch") return;
   activeTouchPointers.add(e.pointerId);
   if (activeTouchPointers.size > 1) {
     swipe = null;
-    pull.value = 0;
+    setPullTransform(0);
     return;
   }
   if (e.clientX < 24 || e.clientX > innerWidth - 24) {
@@ -353,7 +358,7 @@ const onDeskPointerMove = (e) => {
   if (!swipe.on && Math.hypot(dx, dy) > 10) {
     if (Math.abs(dx) < 1.4 * Math.abs(dy)) {
       swipe = null;
-      pull.value = 0;
+      setPullTransform(0);
       return;
     }
     swipe.on = true;
@@ -364,7 +369,7 @@ const onDeskPointerMove = (e) => {
       const list = allWorkspaces.value;
       const i = list.findIndex((w) => w.key === active.value);
       const hasNeighbour = Boolean(list[i + (dx < 0 ? 1 : -1)]);
-      pull.value = dx * (hasNeighbour ? 0.35 : 0.08);
+      setPullTransform(dx * (hasNeighbour ? 0.35 : 0.08));
     }
   }
 };
@@ -375,7 +380,7 @@ const onDeskPointerEnd = (e) => {
   if (!swipe || swipe.id !== e.pointerId) return;
   const s = swipe;
   swipe = null;
-  pull.value = 0;
+  setPullTransform(0);
   if (!s.on) return;
   const dt = Math.max(1, e.timeStamp - s.t);
   const dist = Math.abs(s.dx);

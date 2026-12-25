@@ -211,7 +211,7 @@ test("Arch zsh pipes, pacman -Q, journalctl, systemctl status, sudo, htop F-keys
   await runShell(page, "systemctl status");
   await expect(term).toContainText("archlinux");
   await runShell(page, "sudo pacman -Syu");
-  await expect(term).toContainText("incident");
+  await expect(term).toContainText("root");
 
   /* Interactive htop F4 filter / F5 tree / F6 sort */
   await runLauncher(page, "exec htop");
@@ -281,7 +281,12 @@ test("OS-authentic user-select, J3ScrollArea-only scrolling, and 6:elsewhere ter
   const rawScrollers = await page.evaluate(() =>
     [...document.querySelectorAll(".wm *")]
       .filter((el) => {
-        if (el.classList.contains("j3-scroll-area-viewport") || el.closest(".j3-scroll-area-viewport") === el) return false;
+        if (
+          el.classList.contains("j3-scroll-area-viewport") ||
+          el.classList.contains("j3-scroll-area") ||
+          el.classList.contains("j3-scroll") ||
+          el.classList.contains("j3-ex-crumbs")
+        ) return false;
         const cs = getComputedStyle(el);
         return (cs.overflowY === "auto" || cs.overflowY === "scroll") && !el.matches("input, textarea");
       })

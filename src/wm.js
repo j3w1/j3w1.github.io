@@ -87,7 +87,8 @@ const save = createSaver(() => S);
 let configEdited = false;
 export const markConfigEdited = () => { configEdited = true; };
 
-const tick = shallowRef(0);
+export const tick = shallowRef(0);
+let lastSpawnedId = null;
 export const active = ref("home");
 export const area = reactive({ x: 0, y: 0, w: 0, h: 0 });
 export const project = ref(site.projects.selected);
@@ -1028,6 +1029,7 @@ export const wm = {
       return paint("exec conky");
     }
     windows[id] = { id, app: view, spawnApp: app, title: text, name: text, cmd, spawned: true };
+    lastSpawnedId = id;
     ws().fullscreen = null;
     const leafNode = tree.makeLeaf(id);
     if (prefs.defaultBorder !== "normal") leafNode.border = prefs.defaultBorder;
@@ -1201,8 +1203,19 @@ export const initSessionCurtain = () => {
     curtain.value = "boot";
   } else {
     clearGreetFlag();
+    startSession();
   }
   syncDocumentChrome();
+};
+
+export const handleSpawnError = (winId = null) => {
+  const id = winId && windows[winId]?.spawned ? winId : (lastSpawnedId && windows[lastSpawnedId]?.spawned ? lastSpawnedId : null);
+  if (!id) return false;
+  const label = windows[id]?.spawnApp ?? windows[id]?.app ?? "app";
+  if (lastSpawnedId === id) lastSpawnedId = null;
+  wm.killWindow(id, { silent: true });
+  notify(`exec ${label} failed`, { key: "spawn-error", urgency: "critical" });
+  return true;
 };
 
 export const onCurtainLoadFailed = () => {
@@ -1231,4 +1244,8 @@ export const dunstController = {
   notify,
   dismiss: dismissToast,
   clear: wm.closeNotifications,
+  clearAll: () => {
+    wm.closeNotifications();
+    lastNormalToastAt = 0;
+  },
 };

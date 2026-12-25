@@ -7,7 +7,7 @@ import { computed, defineAsyncComponent, onErrorCaptured } from "vue";
 import Files from "./apps/Files.vue";
 import Term from "./Term.vue";
 import { createShell } from "./shell.js";
-import { curtain, focused, isSticky, layout, leaf, locked, notify, prefs, wm } from "./wm.js";
+import { curtain, focused, handleSpawnError, isSticky, layout, leaf, locked, prefs, tick, wm } from "./wm.js";
 
 /* Non-home workspace apps and secondary apps split into lazy async chunks so initial JS stays lean. */
 const About = defineAsyncComponent(() => import("./apps/About.vue"));
@@ -62,9 +62,7 @@ const [view, args] = APP[props.win.app]();
 /* Error boundary: a spawned app that throws on launch leaves no orphan window. */
 onErrorCaptured(() => {
   if (props.win.spawned) {
-    const label = props.win.spawnApp ?? props.win.app;
-    wm.killWindow(props.win.id, { silent: true });
-    notify(`exec ${label} failed`, { key: "spawn-error", urgency: "critical" });
+    handleSpawnError(props.win.id);
     return false;
   }
   return true;
@@ -80,9 +78,10 @@ const mine = computed(() => leaf(props.win.id));
 const on = computed(() => props.activeLayer && focused.value === props.win.id);
 const isBare = computed(() => props.activeLayer && layout.value.bare.has(props.win.id) && !floating.value);
 const tabLabelId = computed(() => (props.activeLayer ? layout.value.tabIds.get(props.win.id) : undefined));
-const border = computed(() => mine.value?.border ?? "normal");
+const border = computed(() => (tick.value, leaf(props.win.id)?.border ?? "normal"));
 const titled = computed(() => border.value === "normal" && !isBare.value);
-const marksText = computed(() => (mine.value?.marks?.length ? mine.value.marks.join(" ") : ""));
+const marksList = computed(() => (tick.value, [...(leaf(props.win.id)?.marks ?? [])]));
+const marksText = computed(() => marksList.value.join(" "));
 
 const place = computed(
   () =>
@@ -158,7 +157,7 @@ const onTitleContext = (e) => {
       @contextmenu.prevent="onTitleContext($event) && $emit('ctx', $event, win.id)"
     >
       <span class="wm-title-text" :data-wm-marks="marksText || undefined">
-        {{ label }}<template v-for="m in mine?.marks" :key="m"> [{{ m }}]</template>
+        {{ label }}<template v-for="m in marksList" :key="m"> [{{ m }}]</template>
       </span>
       <small v-if="isSticky(win.id)">sticky</small>
       <span v-if="prefs.titleControls" class="wm-marks" @pointerdown.stop @dblclick.stop>

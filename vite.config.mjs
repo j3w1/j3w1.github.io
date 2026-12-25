@@ -82,9 +82,36 @@ const staticPassThrough = () => {
   };
 };
 
+/* Keeps /assets/css/site.css and /assets/fonts/* as static pass-through URLs
+   in dist/index.html so Vite does not duplicate or rename preloaded fonts. */
+const STATIC_SENTINEL = "https://static-passthrough.invalid";
+const preserveStaticLinks = () => ({
+  name: "preserve-static-links",
+  transformIndexHtml: {
+    order: "pre",
+    handler(html) {
+      return html.replace(
+        /(href=")(\/assets\/(?:css\/site\.css|fonts\/[^"]+))(")/g,
+        `$1${STATIC_SENTINEL}$2$3`,
+      );
+    },
+  },
+  closeBundle: undefined,
+});
+
+const restoreStaticLinks = () => ({
+  name: "restore-static-links",
+  transformIndexHtml: {
+    order: "post",
+    handler(html) {
+      return html.replaceAll(STATIC_SENTINEL, "");
+    },
+  },
+});
+
 export default defineConfig({
   publicDir: false,
-  plugins: [pruneUnusedKitCss(), vue(), staticPassThrough()],
+  plugins: [preserveStaticLinks(), pruneUnusedKitCss(), vue(), restoreStaticLinks(), staticPassThrough()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

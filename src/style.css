@@ -81,6 +81,20 @@ html.wm-active body {
   top: 4px;
 }
 
+.wm [data-skip-link]:focus,
+.wm [data-skip-link]:focus-visible {
+  position: fixed;
+  z-index: 960;
+  top: 4px;
+  left: 8px;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  transform: none;
+}
+
 /* Wallpaper */
 .wallpaper {
   position: fixed;
@@ -234,11 +248,12 @@ html.wm-active body {
 
 .wm-status {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   justify-content: flex-end;
   min-width: 0;
   height: var(--bar);
+  margin-left: auto;
   overflow: hidden;
   background: var(--color-v5-canvas);
 }
@@ -410,6 +425,10 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
 }
 
 /* dmenu / rofi launcher */
+.wm-launcher:not([open]) {
+  display: none;
+}
+
 .wm-launcher {
   position: relative;
   z-index: 90;
@@ -542,6 +561,14 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
   background: transparent;
 }
 
+html.wm-active .wm .workspace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html.wm-active .wm .workspace-layer,
 .wm-ws-layer {
   position: relative;
   width: 100%;
@@ -712,10 +739,17 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
   inset: 0;
 }
 
+.wm-grips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .wm-grip {
   position: absolute;
   z-index: 2;
   inset: 0;
+  pointer-events: auto;
   touch-action: none;
 }
 
@@ -1049,7 +1083,7 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
 .wm-dunst {
   position: absolute;
   z-index: 85;
-  top: calc(var(--bar) + 40px);
+  top: calc(var(--bar) + 48px);
   right: 24px;
   display: grid;
   justify-items: end;
@@ -1724,7 +1758,7 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
 .wm-curtain {
   position: absolute;
   inset: 0;
-  z-index: 100;
+  z-index: 950;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -1733,7 +1767,7 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
 }
 
 .wm-lock {
-  z-index: 95;
+  z-index: 940;
   gap: var(--v5-size-space-12);
 }
 
