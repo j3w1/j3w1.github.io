@@ -28,8 +28,8 @@ const read = (...parts) => fs.readFile(path.join(repoRoot, ...parts));
 /* The pin. Bumping the theme means changing these four values together with
    theme.lock.json and the vendored export, then reviewing the diff below. */
 const EXPECTED_VERSION = "5.0.0";
-const EXPECTED_REF = "f5794f408e3853116ef067076d2b7cb164acf989";
-const EXPECTED_REVISION = "f5794f408e3853116ef067076d2b7cb164acf989";
+const EXPECTED_REF = "v5.0.0";
+const EXPECTED_REVISION = "5b5c91cc4a06406829b42690b8e9cb3ff86d3b97";
 const EXPECTED_DIGEST = "sha256-XmYaGcCdlop8WdlEpWYwXkNRXw6SocUToOnnYwPSWic=";
 
 const declarations = (css) => new Map(

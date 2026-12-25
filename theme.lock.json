@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "theme": "j3w1-theme",
   "version": "5.0.0",
-  "ref": "f5794f408e3853116ef067076d2b7cb164acf989",
-  "revision": "f5794f408e3853116ef067076d2b7cb164acf989",
+  "ref": "v5.0.0",
+  "revision": "5b5c91cc4a06406829b42690b8e9cb3ff86d3b97",
   "profile": "default",
   "integration": {
     "id": "j3w1-site-css-vars",
     "version": "3",
     "kind": "css-vars"
   },
-  "resolvedAt": "2026-12-25T05:10:49.837Z",
+  "resolvedAt": "2026-12-25T08:22:24.872Z",
   "exports": {
     "exports/tokens.css": "sha256-XmYaGcCdlop8WdlEpWYwXkNRXw6SocUToOnnYwPSWic="
   },
