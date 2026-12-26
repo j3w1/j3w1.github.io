@@ -25,6 +25,7 @@ import {
   validate,
 } from "../assets/js/wm/tree.js";
 import { computeWorkspace, GEOMETRY } from "../assets/js/wm/layout.js";
+import { runCommand } from "../assets/js/wm/commands.js";
 import { defaultState, defaultWindowIds, WORKSPACES } from "../assets/js/wm/defaults.js";
 
 const workspace = (layout, entries) => {
@@ -232,7 +233,89 @@ test("resizeLeaf is a no-op inside tabbed and stacked containers", () => {
   for (const layout of ["tabbed", "stacked"]) {
     const ws = workspace(layout, [["a", 0.5], ["b", 0.5]]);
     assert.equal(resizeLeaf(ws, "a", "right", 10), false);
+    for (const direction of ["left", "up", "down"]) {
+      assert.equal(resizeLeaf(ws, "a", direction, 10), false);
+    }
   }
+});
+
+test("resizeLeaf grows, shrinks, and round-trips first, middle, and last windows on both axes", () => {
+  const cases = [
+    { layout: "splith", grow: "right", shrink: "left", wrong: ["up", "down"] },
+    { layout: "splitv", grow: "down", shrink: "up", wrong: ["left", "right"] },
+  ];
+  const initial = [0.34, 0.33, 0.33];
+
+  for (const { layout, grow, shrink, wrong } of cases) {
+    for (const [index, id] of ["a", "b", "c"].entries()) {
+      const ws = workspace(layout, [["a", initial[0]], ["b", initial[1]], ["c", initial[2]]]);
+      const percents = () => ws.root.children.map((child) => child.percent);
+
+      /* Grow then shrink back to exact starting percents. */
+      assert.equal(resizeLeaf(ws, id, grow, 10), true, `${layout} ${id} ${grow}`);
+      assert.ok(Math.abs(ws.root.children[index].percent - (initial[index] + 0.1)) < 1e-9, `${layout} ${id} grew`);
+      assert.ok(Math.abs(sumPercents(ws.root) - 1) < 1e-9);
+      assert.equal(resizeLeaf(ws, id, shrink, 10), true, `${layout} ${id} ${shrink} back`);
+      percents().forEach((value, i) => {
+        assert.ok(Math.abs(value - initial[i]) < 1e-9, `${layout} ${id} grow->shrink restored child ${i}`);
+      });
+
+      /* Shrink then grow back to exact starting percents. */
+      assert.equal(resizeLeaf(ws, id, shrink, 10), true, `${layout} ${id} ${shrink}`);
+      assert.ok(Math.abs(ws.root.children[index].percent - (initial[index] - 0.1)) < 1e-9, `${layout} ${id} shrank`);
+      assert.ok(Math.abs(sumPercents(ws.root) - 1) < 1e-9);
+      assert.equal(resizeLeaf(ws, id, grow, 10), true, `${layout} ${id} ${grow} back`);
+      percents().forEach((value, i) => {
+        assert.ok(Math.abs(value - initial[i]) < 1e-9, `${layout} ${id} shrink->grow restored child ${i}`);
+      });
+
+      /* Perpendicular directions are a no-op. */
+      for (const dir of wrong) {
+        assert.equal(resizeLeaf(ws, id, dir, 10), false, `${layout} ${id} ${dir} is no-op`);
+      }
+      percents().forEach((value, i) => {
+        assert.ok(Math.abs(value - initial[i]) < 1e-9);
+      });
+    }
+  }
+});
+
+test("resizeLeaf enforces minimum size on both grow and shrink, including already-undersized tiles", () => {
+  for (const [layout, grow, shrink] of [["splith", "right", "left"], ["splitv", "down", "up"]]) {
+    const ws = workspace(layout, [["a", 0.5], ["b", 0.5]]);
+    for (let step = 0; step < 20; step += 1) resizeLeaf(ws, "a", shrink, 10);
+    assert.ok(Math.abs(ws.root.children[0].percent - 0.08) < 1e-9, `${layout} shrink clamps at 0.08`);
+    assert.ok(Math.abs(ws.root.children[1].percent - 0.92) < 1e-9);
+    assert.equal(resizeLeaf(ws, "a", shrink, 10), false, `${layout} further shrink is no-op`);
+
+    for (let step = 0; step < 20; step += 1) resizeLeaf(ws, "a", grow, 10);
+    assert.ok(Math.abs(ws.root.children[0].percent - 0.92) < 1e-9, `${layout} grow clamps neighbour at 0.08`);
+    assert.ok(Math.abs(ws.root.children[1].percent - 0.08) < 1e-9);
+    assert.equal(resizeLeaf(ws, "a", grow, 10), false, `${layout} further grow is no-op`);
+  }
+
+  /* An already-undersized tile must not grow on shrink, nor shrink on grow. */
+  const undersized = workspace("splith", [["a", 0.05], ["b", 0.95]]);
+  assert.equal(resizeLeaf(undersized, "a", "left", 10), false);
+  assert.ok(Math.abs(undersized.root.children[0].percent - 0.05) < 1e-9);
+  assert.equal(resizeLeaf(undersized, "b", "right", 10), false);
+  assert.ok(Math.abs(undersized.root.children[0].percent - 0.05) < 1e-9);
+});
+
+test("resize shrink|grow width|height commands shrink and grow tiled windows", () => {
+  const makeWm = (ws) => ({ resize: (direction, ppt) => resizeLeaf(ws, ws.focused, direction, ppt) });
+
+  const horiz = workspace("splith", [["a", 0.5], ["b", 0.5]]);
+  assert.equal(runCommand(makeWm(horiz), {}, "resize shrink width 10"), "");
+  assert.ok(Math.abs(horiz.root.children[0].percent - 0.4) < 1e-9);
+  assert.equal(runCommand(makeWm(horiz), {}, "resize grow width 10"), "");
+  assert.ok(Math.abs(horiz.root.children[0].percent - 0.5) < 1e-9);
+
+  const vert = workspace("splitv", [["a", 0.5], ["b", 0.5]]);
+  assert.equal(runCommand(makeWm(vert), {}, "resize shrink height 10"), "");
+  assert.ok(Math.abs(vert.root.children[0].percent - 0.4) < 1e-9);
+  assert.equal(runCommand(makeWm(vert), {}, "resize grow height 10"), "");
+  assert.ok(Math.abs(vert.root.children[0].percent - 0.5) < 1e-9);
 });
 
 test("floating round-trips through the tree and clamps into bounds", () => {

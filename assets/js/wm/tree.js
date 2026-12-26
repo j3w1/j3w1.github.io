@@ -313,9 +313,11 @@ export const moveLeaf = (ws, id, direction) => {
 const MIN_PERCENT = 0.08;
 
 export const resizeLeaf = (ws, id, direction, ppt) => {
+  if (!["left", "right", "up", "down"].includes(direction)) return false;
+  if (!Number.isFinite(ppt) || ppt <= 0) return false;
   const axis = direction === "left" || direction === "right" ? "h" : "v";
   const grow = direction === "right" || direction === "down";
-  const delta = ppt / 100;
+  const delta = (grow ? 1 : -1) * (ppt / 100);
   const path = pathTo(ws.root, id);
   if (!path) return false;
 
@@ -323,17 +325,12 @@ export const resizeLeaf = (ws, id, direction, ppt) => {
     const { con, index } = path[level];
     if (isTabular(con.layout) || axisOf(con.layout) !== axis) continue;
     if (con.children.length < 2) continue;
-    const preferred = grow ? index + 1 : index - 1;
-    const partner = preferred >= 0 && preferred < con.children.length
-      ? preferred
-      : (grow ? index - 1 : index + 1);
-    if (partner < 0 || partner >= con.children.length) continue;
+    const partner = index + 1 < con.children.length ? index + 1 : index - 1;
     const moving = con.children[index];
     const neighbour = con.children[partner];
-    const applied = Math.max(
-      -(moving.percent - MIN_PERCENT),
-      Math.min(delta, neighbour.percent - MIN_PERCENT),
-    );
+    const maxGrow = Math.max(0, neighbour.percent - MIN_PERCENT);
+    const maxShrink = Math.max(0, moving.percent - MIN_PERCENT);
+    const applied = clamp(delta, -maxShrink, maxGrow);
     if (applied === 0) return false;
     moving.percent += applied;
     neighbour.percent -= applied;
