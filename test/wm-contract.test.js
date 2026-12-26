@@ -293,7 +293,7 @@ test("runtime dependencies stay strictly bounded to the exact approved allow-lis
     ["@j3w1/ui", "vue"],
     "runtime dependencies must stay strictly limited to @j3w1/ui and vue",
   );
-  assert.equal(manifest.dependencies["@j3w1/ui"], "5.1.0", "@j3w1/ui must be pinned to 5.1.0");
+  assert.equal(manifest.dependencies["@j3w1/ui"], "5.2.0", "@j3w1/ui must be pinned to 5.2.0");
   assert.ok(manifest.devDependencies, "development tooling lives in devDependencies");
 });
 

@@ -1,4 +1,4 @@
-/* End-to-end Playwright coverage for the Vue 3.5 + @j3w1/ui 5.1.0 Arch Linux
+/* End-to-end Playwright coverage for the Vue 3.5 + @j3w1/ui 5.2.0 Arch Linux
    i3-wm desktop renovation: all 18 new features, OS-authentic text selection,
    J3ScrollArea scrollbars, 6:elsewhere terminal selection/copy, J3FileBrowser
    New tab active-tab sync, and desktop/phone layout invariants. */
@@ -801,4 +801,105 @@ test("terminal frame has no inner 1px border and hack-regular.woff2 preload emit
   } finally {
     await context.close();
   }
+});
+
+test("J3FileBrowser path renders parents in rose and only current folder near-white; J3SearchField clear icon is rose at rest", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await page.mouse.move(0, 0);
+
+  const tokens = await page.evaluate(() => {
+    const resolve = (expr) => {
+      const probe = document.createElement("span");
+      probe.style.color = expr;
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    };
+    return {
+      rose: resolve("var(--color-v5-text)"),
+      heading: resolve("var(--color-v5-heading)"),
+    };
+  });
+  expect(tokens.rose).not.toBe(tokens.heading);
+
+  const readCrumbs = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[data-wm-window="home-files"] .j3-ex-crumb-btn')].map((btn) => ({
+        text: btn.textContent?.trim(),
+        current: btn.getAttribute("aria-current"),
+        color: getComputedStyle(btn).color,
+      })),
+    );
+
+  /* Initial home path: home (parent, rose) > j3w1 (current, near-white) */
+  const homeCrumbs = await readCrumbs();
+  expect(homeCrumbs).toEqual([
+    { text: "home", current: null, color: tokens.rose },
+    { text: "j3w1", current: "location", color: tokens.heading },
+  ]);
+
+  /* Deeper path: home > j3w1 > .config > i3 — all parents rose, only current near-white */
+  const files = page.locator('[data-wm-window="home-files"]');
+  await files.getByRole("button", { name: "i3 config", exact: true }).click();
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.mouse.move(0, 0);
+
+  await expect(files.locator(".j3-ex-crumb-btn")).toHaveCount(4);
+  const deepCrumbs = await readCrumbs();
+  expect(deepCrumbs).toEqual([
+    { text: "home", current: null, color: tokens.rose },
+    { text: "j3w1", current: null, color: tokens.rose },
+    { text: ".config", current: null, color: tokens.rose },
+    { text: "i3", current: "location", color: tokens.heading },
+  ]);
+
+  /* Hovering a parent folder turns it near-white; moving away restores rose */
+  const homeCrumb = files.locator(".j3-ex-crumb-btn").nth(0);
+  await homeCrumb.hover();
+  await expect
+    .poll(() => homeCrumb.evaluate((el) => getComputedStyle(el).color))
+    .toBe(tokens.heading);
+  await page.mouse.move(0, 0);
+  await expect
+    .poll(() => homeCrumb.evaluate((el) => getComputedStyle(el).color))
+    .toBe(tokens.rose);
+
+  /* Pressing a parent folder turns it near-white without navigating when released outside */
+  const parentBox = await files.locator(".j3-ex-crumb-btn").nth(1).boundingBox();
+  await page.mouse.move(parentBox.x + parentBox.width / 2, parentBox.y + parentBox.height / 2);
+  await page.mouse.down();
+  await expect
+    .poll(() => files.locator(".j3-ex-crumb-btn").nth(1).evaluate((el) => getComputedStyle(el).color))
+    .toBe(tokens.heading);
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  await expect
+    .poll(() => files.locator(".j3-ex-crumb-btn").nth(1).evaluate((el) => getComputedStyle(el).color))
+    .toBe(tokens.rose);
+
+  /* J3SearchField clear button and its icon are rose at rest (nothing hovered) */
+  await open(page, "/#projects");
+  const searchInput = page.locator('.wm-find .j3-text-field-input');
+  await expect(searchInput).toBeVisible();
+  await searchInput.fill("j3w1");
+  await searchInput.blur();
+  await page.mouse.move(0, 0);
+
+  const clearBtn = page.locator(".wm-find .j3-text-field-clear");
+  await expect(clearBtn).toBeVisible();
+  const clearColors = await clearBtn.evaluate((btn) => {
+    const icon = btn.querySelector(".j3-search-field-glyph, svg");
+    return {
+      button: getComputedStyle(btn).color,
+      icon: icon ? getComputedStyle(icon).color : null,
+    };
+  });
+  expect(clearColors).toEqual({
+    button: tokens.rose,
+    icon: tokens.rose,
+  });
 });
