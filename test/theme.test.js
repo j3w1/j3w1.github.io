@@ -202,7 +202,7 @@ test("near-white is used only in reviewed allowed rules", async () => {
     return out;
   };
 
-  const collectNearWhiteSelectors = (css, parent = "") => {
+  const collectNearWhiteSelectors = (css, parent = "", atRule = "") => {
     const found = [];
     let ownDecls = "";
     let i = 0;
@@ -245,18 +245,23 @@ test("near-white is used only in reviewed allowed rules", async () => {
           i += 1;
         }
         const body = css.slice(bodyStart, i - 1);
-        const nextParent = header.startsWith("@")
+        const isAt = header.startsWith("@");
+        const nextParent = isAt
           ? parent
           : (parent ? `${parent} { ${header} }` : header);
-        found.push(...collectNearWhiteSelectors(body, nextParent));
+        const nextAt = isAt
+          ? (parent ? atRule : (atRule ? `${atRule} { ${header} }` : header))
+          : "";
+        found.push(...collectNearWhiteSelectors(body, nextParent, nextAt));
         headerStart = i;
         continue;
       }
       i += 1;
     }
     ownDecls += css.slice(headerStart);
-    if (parent && nearWhiteRe.test(ownDecls)) {
-      found.push(parent);
+    const label = parent || atRule;
+    if (label && nearWhiteRe.test(ownDecls)) {
+      found.push(label);
     }
     return found;
   };
@@ -293,6 +298,14 @@ test("near-white is used only in reviewed allowed rules", async () => {
       ),
     ),
     ["body p"],
+  );
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments(
+        "@page { @bottom-center { content: counter(page); color: var(--color-v5-heading); } }",
+      ),
+    ),
+    ["@page { @bottom-center }"],
   );
 
   const reviewed = {
@@ -333,7 +346,7 @@ test("near-white is used only in reviewed allowed rules", async () => {
       ".wm-mode-pill",
       ".wm-binding > b",
       ".wm-tray-btn:hover, .wm-pill-btn:hover, .wm-clock-btn:hover, .wm .status-control:hover",
-      ".wm .j3-command-palette-close:hover",
+      ".wm .j3-command-palette-close:hover, .wm .j3-command-palette-clear:hover",
       '.wm-launcher-row[data-selected="true"]',
       ".wm-win.is-on > .wm-title",
       ".wm-win.is-urgent > .wm-title",

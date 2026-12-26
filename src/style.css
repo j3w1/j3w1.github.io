@@ -458,13 +458,24 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
 
 .wm .j3-command-palette-input,
 .wm .j3-command-palette-close,
+.wm .j3-command-palette-clear,
 .wm .j3-command-palette-search-icon,
 .wm .j3-text-field-input {
   color: var(--color-v5-text);
 }
 
+.wm .j3-command-palette-close > [data-j3-cmp="J3Icon"]:not(.j3-icon-brand),
+.wm .j3-command-palette-clear > [data-j3-cmp="J3Icon"]:not(.j3-icon-brand) {
+  color: inherit;
+}
+
+.wm .j3-command-palette-option:not([aria-selected="true"]):not([data-selected="true"]):not(:hover):not(:active) .j3-command-palette-mark {
+  color: var(--color-v5-text);
+}
+
 @media (hover: hover) {
-  .wm .j3-command-palette-close:hover {
+  .wm .j3-command-palette-close:hover,
+  .wm .j3-command-palette-clear:hover {
     color: var(--color-v5-heading);
   }
 }
