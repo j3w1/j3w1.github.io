@@ -1255,3 +1255,113 @@ test("the terminal is the original machine's: agnoster prompt, dotfiles, journal
   await input.press("Enter");
   await expect(page.locator("#greeter")).toHaveAttribute("data-phase", "sleep");
 });
+
+test("resize mode arrow keys and resize shrink commands respect direction on tiled windows", async ({ page }) => {
+  await open(page);
+  const terminal = page.locator('[data-wm-window="home-terminal"]');
+  await terminal.focus();
+
+  /* Horizontal split: Right widens, Left narrows, Right after Left returns to start, Shift is bigger. */
+  const startW = (await rect(page, "home-terminal")).w;
+  await page.keyboard.press("r");
+  await expect(page.locator("#wm-mode")).toHaveText("resize");
+
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth > w, startW);
+  const widerW = (await rect(page, "home-terminal")).w;
+  expect(widerW).toBeGreaterThan(startW);
+
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth < w, widerW);
+  expect(Math.abs((await rect(page, "home-terminal")).w - startW)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth < w, startW);
+  const narrowerW = (await rect(page, "home-terminal")).w;
+  expect(narrowerW).toBeLessThan(startW);
+
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth > w, narrowerW);
+  const returnedW = (await rect(page, "home-terminal")).w;
+  expect(Math.abs(returnedW - startW)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth < w, returnedW);
+  const shiftLeftW = (await rect(page, "home-terminal")).w;
+  expect(returnedW - shiftLeftW).toBeGreaterThan(startW - narrowerW);
+
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth > w, shiftLeftW);
+  expect(Math.abs((await rect(page, "home-terminal")).w - startW)).toBeLessThanOrEqual(1);
+
+  /* h/l match ArrowLeft/ArrowRight. */
+  await page.keyboard.press("h");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth < w, startW);
+  const hW = (await rect(page, "home-terminal")).w;
+  expect(hW).toBeLessThan(startW);
+  await page.keyboard.press("l");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth > w, hW);
+  expect(Math.abs((await rect(page, "home-terminal")).w - startW)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wm-mode")).toBeHidden();
+
+  /* Command bar: resize shrink width shrinks the tiled window. */
+  const beforeCmdW = (await rect(page, "home-terminal")).w;
+  await page.keyboard.press("/");
+  await page.locator("#command-input").fill("resize shrink width 10");
+  await page.locator("#command-input").press("Enter");
+  await page.waitForFunction((w) => document.querySelector('[data-wm-window="home-terminal"]').offsetWidth < w, beforeCmdW);
+  expect((await rect(page, "home-terminal")).w).toBeLessThan(beforeCmdW);
+
+  /* Vertical split: Down makes taller, Up makes shorter, Down after Up returns to start. */
+  await terminal.focus();
+  await page.keyboard.press("e");
+  await page.waitForFunction(() => {
+    const a = document.querySelector('[data-wm-window="home-terminal"]');
+    const b = document.querySelector('[data-wm-window="home-files"]');
+    return Boolean(a && b) && b.offsetTop > a.offsetTop;
+  });
+
+  const startH = (await rect(page, "home-terminal")).h;
+  await page.keyboard.press("r");
+  await expect(page.locator("#wm-mode")).toHaveText("resize");
+
+  await page.keyboard.press("ArrowDown");
+  await page.waitForFunction((h) => document.querySelector('[data-wm-window="home-terminal"]').offsetHeight > h, startH);
+  const tallerH = (await rect(page, "home-terminal")).h;
+  expect(tallerH).toBeGreaterThan(startH);
+
+  await page.keyboard.press("ArrowUp");
+  await page.waitForFunction((h) => document.querySelector('[data-wm-window="home-terminal"]').offsetHeight < h, tallerH);
+  expect(Math.abs((await rect(page, "home-terminal")).h - startH)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press("ArrowUp");
+  await page.waitForFunction((h) => document.querySelector('[data-wm-window="home-terminal"]').offsetHeight < h, startH);
+  const shorterH = (await rect(page, "home-terminal")).h;
+  expect(shorterH).toBeLessThan(startH);
+
+  await page.keyboard.press("ArrowDown");
+  await page.waitForFunction((h) => document.querySelector('[data-wm-window="home-terminal"]').offsetHeight > h, shorterH);
+  expect(Math.abs((await rect(page, "home-terminal")).h - startH)).toBeLessThanOrEqual(1);
+
+  /* k/j match ArrowUp/ArrowDown. */
+  await page.keyboard.press("k");
+  await page.waitForFunction((h) => document.querySelector('[data-wm-window="home-terminal"]').offsetHeight < h, startH);
+  const kH = (await rect(page, "home-terminal")).h;
+  expect(kH).toBeLessThan(startH);
+  await page.keyboard.press("j");
+  await page.waitForFunction((h) => document.querySelector('[data-wm-window="home-terminal"]').offsetHeight > h, kH);
+  expect(Math.abs((await rect(page, "home-terminal")).h - startH)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wm-mode")).toBeHidden();
+
+  /* Command bar: resize shrink height shrinks the vertically tiled window. */
+  const beforeCmdH = (await rect(page, "home-terminal")).h;
+  await page.keyboard.press("/");
+  await page.locator("#command-input").fill("resize shrink height 10");
+  await page.locator("#command-input").press("Enter");
+  await page.waitForFunction((h) => document.querySelector('[data-wm-window="home-terminal"]').offsetHeight < h, beforeCmdH);
+  expect((await rect(page, "home-terminal")).h).toBeLessThan(beforeCmdH);
+});

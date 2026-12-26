@@ -34,7 +34,7 @@ export const BINDINGS = [
   ["Shift + C", "Reload ~/.config/i3/config live", "C", () => wm.reload()],
   ["Shift + E", "Session menu", "E", () => { ui.power = !ui.power; }],
   ["0", "system mode: (l)ock, (e)xit, switch_(u)ser, (s)uspend, (h)ibernate, (r)eboot, (Shift+s)hutdown", (e) => e.code === "Digit0" && !e.shiftKey && !e.ctrlKey && !e.altKey, () => setMode("system")],
-  ["r", "resize mode: h j k l, Shift for more", "r", () => setMode("resize")],
+  ["r", "resize mode: h j k l or arrows, Shift for more", "r", () => setMode("resize")],
   ["Shift + G", "gaps mode: inner / outer gaps", "G", () => setMode("gaps")],
   ["Alt + Space", "Switch between tiled and floating", (e) => e.code === "Space" && e.altKey && !e.shiftKey, () => wm.toggleFocusMode()],
   ["Alt + Shift + Space", "Float or tile the window", (e) => e.code === "Space" && e.altKey && e.shiftKey, () => wm.toggleFloating()],

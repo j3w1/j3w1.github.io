@@ -80,7 +80,7 @@ pause automatically while you are typing in a text field.
 | `w` / `s` / `e` | Tabbed layout / stacked layout / toggle split |
 | `f` | Fullscreen |
 | `q` or `Shift`+`Q` | Close the window (it can always come back) |
-| `r` | Resize mode — then `h j k l`, `Shift` for bigger steps, `Escape` to leave |
+| `r` | Resize mode — then `h j k l` or arrows, `Shift` for bigger steps, `Escape` to leave |
 | `Shift`+`G` | Gaps mode — `i` inner or `o` outer, then `+` / `-` / `0`, `Escape` to leave |
 | `u` / `y` / `n` | Border none / one pixel / normal title bar, for the focused window |
 | `Shift`+`S` | Sticky: keep a floating window on every workspace |
