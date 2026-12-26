@@ -1,5 +1,5 @@
 <script setup>
-/* Renovated Arch Linux i3-wm desktop frame built with Vue 3.5 + @j3w1/ui 5.1.0. */
+/* Renovated Arch Linux i3-wm desktop frame built with Vue 3.5 + @j3w1/ui 5.2.0. */
 import {
   J3Banner,
   J3Button,

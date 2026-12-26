@@ -1,4 +1,4 @@
-/* Safe Vue 3.5 + @j3w1/ui 5.1.0 boot over the static HTML fallback.
+/* Safe Vue 3.5 + @j3w1/ui 5.2.0 boot over the static HTML fallback.
    Mounts into #wm-root and reveals (html.wm-active + removing #wm-fallback)
    only after Vue mounts cleanly so a script failure never leaves a blank screen. */
 import { createApp } from "vue";

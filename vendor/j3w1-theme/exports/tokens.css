@@ -88,7 +88,8 @@
     --color-primitive-brand-yape: #742284;
     --color-v5-canvas: #000000;
     --color-terminal-bg: #000000;
-    --color-terminal-fg: #f2d6d8;
+    --color-v5-text: #e99499;
+    --color-terminal-fg: #e99499;
     --color-v5-active: #e53935;
     --color-terminal-cursor: #e53935;
     --color-v5-select: #420f0c;
@@ -119,7 +120,6 @@
     --color-v5-line: #482b2b;
     --color-v5-muted: #d4868b;
     --color-v5-subtle: #bd787d;
-    --color-v5-text: #e99499;
     --color-v5-rose: #e99499;
     --color-v5-icon: #f4eeee;
     --color-v5-control: #c81a1a;
@@ -402,6 +402,7 @@
     --sky-200: #82b4ff;
     --sky-225: #8ac4ff;
     --canvas: var(--wine-0);
+    --text: var(--rose-350);
     --active: var(--red-200);
     --select: var(--wine-400);
     --heading: var(--rose-600);
@@ -411,7 +412,6 @@
     --line: var(--wine-500);
     --muted: var(--rose-300);
     --subtle: var(--rose-200);
-    --text: var(--rose-350);
     --rose: var(--rose-350);
     --icon: var(--rose-600);
     --control: var(--red-150);

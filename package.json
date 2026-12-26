@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Personal Arch Linux i3-wm workstation built with Vite, Vue 3.5, and @j3w1/ui 5.1.0 for GitHub Pages.",
+  "description": "Personal Arch Linux i3-wm workstation built with Vite, Vue 3.5, and @j3w1/ui 5.2.0 for GitHub Pages.",
   "engines": {
     "node": "24.x"
   },
@@ -21,7 +21,7 @@
     "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
-    "@j3w1/ui": "5.1.0",
+    "@j3w1/ui": "5.2.0",
     "vue": "^3.5.13"
   },
   "devDependencies": {

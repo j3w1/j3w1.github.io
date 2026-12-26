@@ -1,5 +1,5 @@
 <script setup>
-/* Thunar rebuilt on @j3w1/ui 5.1.0 J3FileBrowser (explorer: true) wired to
+/* Thunar rebuilt on @j3w1/ui 5.2.0 J3FileBrowser (explorer: true) wired to
    the unified /home/j3w1 VFS, with active-tab synchronization. */
 import { J3Button, J3Cluster, J3FileBrowser, J3TextField } from "@j3w1/ui";
 import { computed, nextTick, reactive, ref, watch } from "vue";

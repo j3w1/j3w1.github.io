@@ -27,17 +27,17 @@ const read = (...parts) => fs.readFile(path.join(repoRoot, ...parts));
 
 /* The pin. Bumping the theme means changing these four values together with
    theme.lock.json and the vendored export, then reviewing the diff below. */
-const EXPECTED_VERSION = "5.1.0";
-const EXPECTED_REF = "v5.1.0";
-const EXPECTED_REVISION = "d418de493a5b437a1d9bf6a5f944916b4f1164c7";
-const EXPECTED_DIGEST = "sha256-XmYaGcCdlop8WdlEpWYwXkNRXw6SocUToOnnYwPSWic=";
+const EXPECTED_VERSION = "5.2.0";
+const EXPECTED_REF = "v5.2.0";
+const EXPECTED_REVISION = "4df19d2bc75b56ebe1c1867354b80a8d9611683e";
+const EXPECTED_DIGEST = "sha256-CEAD0OtgFYS33+uEEhIMkchgTokW7F86cNDWVQfQJC0=";
 
 const declarations = (css) => new Map(
   [...css.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);\s*$/gm)]
     .map((match) => [match[1], match[2]]),
 );
 
-test("theme.lock.json pins the approved 5.1.0 CSS-variable integration", async () => {
+test("theme.lock.json pins the approved 5.2.0 CSS-variable integration", async () => {
   const lock = JSON.parse(await read(THEME_LOCK_FILE));
   assert.doesNotThrow(() => validateThemeLock(lock));
   assert.equal(lock.version, EXPECTED_VERSION);
@@ -346,7 +346,6 @@ test("near-white is used only in reviewed allowed rules", async () => {
       ".wm-mode-pill",
       ".wm-binding > b",
       ".wm-tray-btn:hover, .wm-pill-btn:hover, .wm-clock-btn:hover, .wm .status-control:hover",
-      ".wm .j3-command-palette-close:hover, .wm .j3-command-palette-clear:hover",
       '.wm-launcher-row[data-selected="true"]',
       ".wm-win.is-on > .wm-title",
       ".wm-win.is-urgent > .wm-title",
@@ -463,11 +462,11 @@ test("the updater dereferences annotated tags to commits", async () => {
     });
   };
   assert.equal(
-    await resolveThemeRevision("v5.1.0", { fetchImpl }),
+    await resolveThemeRevision("v5.2.0", { fetchImpl }),
     EXPECTED_REVISION,
   );
   assert.equal(requested.length, 2);
-  assert.match(requested[0], /\/git\/ref\/tags\/v5\.1\.0$/);
+  assert.match(requested[0], /\/git\/ref\/tags\/v5\.2\.0$/);
   assert.match(requested[1], new RegExp("/git/tags/" + tagObject + "$"));
 });
 

@@ -1,4 +1,4 @@
-/* End-to-end Playwright coverage for the Vue 3.5 + @j3w1/ui 5.1.0 Arch Linux
+/* End-to-end Playwright coverage for the Vue 3.5 + @j3w1/ui 5.2.0 Arch Linux
    i3-wm desktop renovation: all 18 new features, OS-authentic text selection,
    J3ScrollArea scrollbars, 6:elsewhere terminal selection/copy, J3FileBrowser
    New tab active-tab sync, and desktop/phone layout invariants. */

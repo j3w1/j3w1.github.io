@@ -8,7 +8,7 @@ close; the terminal runs commands over the site's own content; the status bar re
 own machine. It stays readable on a phone, and renders as one plain stacked document whenever the
 window manager cannot run.
 
-The public desktop is built with Vite, Vue 3.5, and `@j3w1/ui@5.1.0` over the static semantic HTML
+The public desktop is built with Vite, Vue 3.5, and `@j3w1/ui@5.2.0` over the static semantic HTML
 fallback, compiled into `dist/` and deployed to GitHub Pages by GitHub Actions (with `/admin/`,
 generated entry pages, `/wiki/`, and static assets copied verbatim into `dist/`). Note that dotfiles
 are not uploaded to Pages by `actions/upload-pages-artifact` under its default setting, so adding a
@@ -59,7 +59,7 @@ honestly supply a value the block is absent.
 
 The palette and component kit contract are defined by
 [`j3w1/theme`](https://github.com/j3w1/theme), not by this repository. This site consumes
-`j3w1/theme@5.1.0` via both `@j3w1/ui@5.1.0` for the desktop shell and the pinned CSS-variable
+`j3w1/theme@5.2.0` via both `@j3w1/ui@5.2.0` for the desktop shell and the pinned CSS-variable
 export in `theme.lock.json` for the static fallback, entry pages, and `/admin/`. It never imports a
 moving branch, and there is no synchronisation from the site back into the theme.
 
