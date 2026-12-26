@@ -456,6 +456,19 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
   color: var(--color-v5-muted);
 }
 
+.wm .j3-command-palette-input,
+.wm .j3-command-palette-close,
+.wm .j3-command-palette-search-icon,
+.wm .j3-text-field-input {
+  color: var(--color-v5-text);
+}
+
+@media (hover: hover) {
+  .wm .j3-command-palette-close:hover {
+    color: var(--color-v5-heading);
+  }
+}
+
 .wm-launcher-row[data-selected="true"] {
   padding: 4px 8px;
   gap: var(--v5-size-space-4);
@@ -650,7 +663,6 @@ html.wm-active .wm .workspace-layer,
 .wm-mark:focus-visible {
   outline: 1px solid var(--color-v5-focus);
   outline-offset: -1px;
-  color: var(--color-v5-heading);
 }
 
 .wm-win.is-on > .wm-title .wm-marks,
@@ -855,7 +867,7 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-pop-note b {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   font-weight: 400;
   min-width: 0;
   overflow: hidden;
@@ -1135,8 +1147,14 @@ html.wm-active .wm .workspace-layer,
   color: inherit;
 }
 
-.wm .wm-term .terminal-list li > .j3-terminal-t-hi {
+.wm .wm-term .j3-terminal-t-cmd,
+.wm .wm-term .j3-terminal-t-hi,
+.wm .wm-term .j3-terminal-t-bold {
   color: var(--color-v5-text);
+}
+
+.wm .wm-term .identity-output .j3-terminal-t-bold {
+  color: var(--color-v5-heading);
 }
 
 .wm .wm-term .terminal-list li > .j3-terminal-t-link {
@@ -1403,8 +1421,7 @@ html.wm-active .wm .workspace-layer,
   color: var(--color-v5-muted);
 }
 
-.wm .wm-meta-row .content-permalink:hover,
-.wm .wm-meta-row .content-permalink:focus-visible {
+.wm .wm-meta-row .content-permalink:hover {
   color: var(--color-v5-heading);
 }
 
@@ -1670,7 +1687,7 @@ html.wm-active .wm .workspace-layer,
 
 .wm-hl {
   background: var(--color-v5-select);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   outline: 1px solid var(--color-v5-active);
 }
 

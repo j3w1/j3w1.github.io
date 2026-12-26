@@ -440,10 +440,13 @@ kbd {
   cursor: pointer;
 }
 
-.status-control:hover,
-.status-control:focus-visible {
+.status-control:hover {
   background: var(--color-v5-panel);
   color: var(--color-v5-heading);
+}
+
+.status-control:focus-visible {
+  background: var(--color-v5-panel);
 }
 
 #j3w1ctl-launch,

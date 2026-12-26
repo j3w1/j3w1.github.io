@@ -165,12 +165,46 @@ test("no colour literal survives outside the generated theme block", async () =>
    current/selected/active items, hover/pressed states, and contrast exceptions
    on filled surfaces where no rose role reaches 4.5:1. */
 test("near-white is used only in reviewed allowed rules", async () => {
-  const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
   const nearWhiteRe = /--color-v5-(?:heading|optical-white)\b/;
   const normalizeSelector = (sel) => sel.trim().replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ");
 
-  const collectNearWhiteSelectors = (css) => {
+  const stripCssComments = (css) => {
+    let out = "";
+    let i = 0;
+    while (i < css.length) {
+      const ch = css[i];
+      if (ch === '"' || ch === "'") {
+        const quote = ch;
+        out += ch;
+        i += 1;
+        while (i < css.length) {
+          const c = css[i];
+          out += c;
+          i += 1;
+          if (c === "\\" && i < css.length) {
+            out += css[i];
+            i += 1;
+          } else if (c === quote) {
+            break;
+          }
+        }
+        continue;
+      }
+      if (ch === "/" && css[i + 1] === "*") {
+        i += 2;
+        while (i < css.length && !(css[i] === "*" && css[i + 1] === "/")) i += 1;
+        i += 2;
+        continue;
+      }
+      out += ch;
+      i += 1;
+    }
+    return out;
+  };
+
+  const collectNearWhiteSelectors = (css, parent = "") => {
     const found = [];
+    let ownDecls = "";
     let i = 0;
     let headerStart = 0;
     while (i < css.length) {
@@ -185,12 +219,13 @@ test("near-white is used only in reviewed allowed rules", async () => {
         continue;
       }
       if (ch === ";") {
+        ownDecls += css.slice(headerStart, i + 1);
         headerStart = i + 1;
         i += 1;
         continue;
       }
       if (ch === "{") {
-        const header = css.slice(headerStart, i).trim();
+        const header = normalizeSelector(css.slice(headerStart, i));
         let depth = 1;
         const bodyStart = i + 1;
         i += 1;
@@ -210,24 +245,61 @@ test("near-white is used only in reviewed allowed rules", async () => {
           i += 1;
         }
         const body = css.slice(bodyStart, i - 1);
-        if (header.startsWith("@") && body.includes("{")) {
-          found.push(...collectNearWhiteSelectors(body));
-        } else if (nearWhiteRe.test(body)) {
-          found.push(normalizeSelector(header));
-        }
+        const nextParent = header.startsWith("@")
+          ? parent
+          : (parent ? `${parent} { ${header} }` : header);
+        found.push(...collectNearWhiteSelectors(body, nextParent));
         headerStart = i;
         continue;
       }
       i += 1;
     }
+    ownDecls += css.slice(headerStart);
+    if (parent && nearWhiteRe.test(ownDecls)) {
+      found.push(parent);
+    }
     return found;
   };
+
+  const excludeThemeBlock = (css) => {
+    const start = css.indexOf(THEME_START);
+    const end = css.indexOf(THEME_END);
+    assert.ok(start >= 0 && end > start, "site.css must contain the generated theme block");
+    return `${css.slice(0, start)}\n${css.slice(end + THEME_END.length)}`;
+  };
+
+  /* Negative fixtures: nested rules, comment-like strings, and pre-theme rules
+     must all be caught rather than silently bypassed. */
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments('.wm-login h1 { & + p { color: var(--color-v5-heading) } }'),
+    ),
+    [".wm-login h1 { & + p }"],
+  );
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments(
+        'a::before { content: "/*"; } .leak { color: var(--color-v5-heading); } b::after { content: "*/"; }',
+      ),
+    ),
+    [".leak"],
+  );
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments(
+        excludeThemeBlock(
+          `body p { color: var(--color-v5-optical-white); }\n${THEME_START}\n:root { --color-v5-heading: #f4eeee; }\n${THEME_END}\n`,
+        ),
+      ),
+    ),
+    ["body p"],
+  );
 
   const reviewed = {
     "assets/css/site.css": new Set([
       "a:hover",
       '.workspace-link.is-active, .workspace-link[aria-current="page"]',
-      ".status-control:hover, .status-control:focus-visible",
+      ".status-control:hover",
       ".identity-name",
       ".file-row.is-selected",
       ".empty-directory .empty-title",
@@ -261,33 +333,32 @@ test("near-white is used only in reviewed allowed rules", async () => {
       ".wm-mode-pill",
       ".wm-binding > b",
       ".wm-tray-btn:hover, .wm-pill-btn:hover, .wm-clock-btn:hover, .wm .status-control:hover",
+      ".wm .j3-command-palette-close:hover",
       '.wm-launcher-row[data-selected="true"]',
       ".wm-win.is-on > .wm-title",
       ".wm-win.is-urgent > .wm-title",
       ".wm-mark:hover",
       ".wm-win.is-on > .wm-title .wm-mark:hover",
       ".wm-mark--close:hover",
-      ".wm-mark:focus-visible",
       ".wm-drop",
       ".wm-pop-head",
-      ".wm-pop-note b",
       ".wm-cal-head",
       ".wm-cal-day.is-today",
       '.wm-tab-btn[aria-selected="true"]',
       '.wm-stack button[aria-selected="true"], .wm-tabbar-stacked .wm-tab-btn[aria-selected="true"]',
+      ".wm .wm-term .identity-output .j3-terminal-t-bold",
       ".wm .content-detail-header h2, .wm .content-detail-header h3",
-      ".wm .wm-meta-row .content-permalink:hover, .wm .wm-meta-row .content-permalink:focus-visible",
+      ".wm .wm-meta-row .content-permalink:hover",
       ".wm .wm-buffer .content-entry.is-selected",
       ".wm-prose-html h2, .wm-prose-html h3",
       ".wm-buffer .ln--at::before",
-      ".wm-hl",
       ".wm-ranger-col li.is-on",
       ".wm-login h1",
     ]),
   };
 
   const siteCss = (await read("assets", "css", "site.css")).toString("utf8");
-  const authored = siteCss.slice(siteCss.indexOf(THEME_END) + THEME_END.length);
+  const authored = excludeThemeBlock(siteCss);
   const sheets = [
     ["assets/css/site.css", authored],
     ["admin/j3w1ctl.css", (await read("admin", "j3w1ctl.css")).toString("utf8")],
@@ -296,7 +367,7 @@ test("near-white is used only in reviewed allowed rules", async () => {
 
   for (const [name, css] of sheets) {
     const allowed = reviewed[name];
-    const found = collectNearWhiteSelectors(stripComments(css));
+    const found = collectNearWhiteSelectors(stripCssComments(css));
     const unexpected = found.filter((selector) => !allowed.has(selector));
     assert.deepEqual(
       unexpected,
