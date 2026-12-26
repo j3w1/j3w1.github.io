@@ -322,7 +322,7 @@ kbd {
   padding: 5px 9px;
   border: 1px solid var(--color-v5-focus);
   background: var(--color-terminal-bg);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   transform: translateY(-150%);
   text-decoration: none;
 }
@@ -440,10 +440,13 @@ kbd {
   cursor: pointer;
 }
 
-.status-control:hover,
-.status-control:focus-visible {
+.status-control:hover {
   background: var(--color-v5-panel);
   color: var(--color-v5-heading);
+}
+
+.status-control:focus-visible {
+  background: var(--color-v5-panel);
 }
 
 #j3w1ctl-launch,
@@ -457,7 +460,7 @@ kbd {
 }
 
 .system-status time {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 /* Viewport workstation */
@@ -687,7 +690,7 @@ html.wm-active .window.is-only:not(.is-floating) {
 /* oh-my-zsh agnoster, prompt_context(){}: the directory segment on color4
    closed by the powerline arrow; no user@host, no git segment. */
 .shell-prompt.agnoster { display: inline-flex; align-items: stretch; line-height: 1.45; }
-.shell-prompt.agnoster .prompt-path { padding: 0 8px 0 10px; background: var(--color-v5-primary); color: var(--color-v5-heading); }
+.shell-prompt.agnoster .prompt-path { padding: 0 8px 0 10px; background: var(--color-v5-primary); color: var(--color-v5-text); }
 .shell-prompt.agnoster .prompt-mark { color: var(--color-v5-primary); }
 .prompt-space { white-space: pre; }
 
@@ -699,7 +702,7 @@ html.wm-active .window.is-only:not(.is-floating) {
 }
 
 .command {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .terminal-output {
@@ -728,7 +731,7 @@ html.wm-active .window.is-only:not(.is-floating) {
 
 .readable-output {
   max-width: 76ch;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   line-height: 1.58;
 }
 
@@ -740,7 +743,7 @@ html.wm-active .window.is-only:not(.is-floating) {
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .terminal-list li {
@@ -778,7 +781,7 @@ html.wm-active .window.is-only:not(.is-floating) {
   margin: 0 -6px;
   padding: 0 9px;
   background: var(--color-v5-selection);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 /* Thunar-style file manager */
@@ -994,7 +997,7 @@ html.wm-active .window.is-only:not(.is-floating) {
   padding: 5px 0;
   overflow: auto;
   background: var(--color-terminal-bg);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .code-line,
@@ -1038,7 +1041,7 @@ html.wm-active .window.is-only:not(.is-floating) {
   margin: 0 -6px;
   padding: 0 10px;
   background: var(--color-v5-selection);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 /* Projects application */
@@ -1227,6 +1230,11 @@ tr.is-selected .project-selector:focus-visible {
 .content-detail-header {
   border-left: 3px solid var(--color-v5-focus);
   background: var(--color-v5-panel);
+  color: var(--color-v5-text);
+}
+
+.project-detail header span:first-child,
+.content-detail-header h3 {
   color: var(--color-v5-heading);
 }
 
@@ -1247,7 +1255,7 @@ tr.is-selected .project-selector:focus-visible {
 .project-detail > p {
   max-width: 110ch;
   margin: 11px 8px;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   line-height: 1.55;
 }
 
@@ -1402,7 +1410,7 @@ tr.is-selected .project-selector:focus-visible {
 .prose-line p {
   max-width: 116ch;
   margin: 0;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   font-size: var(--v5-type-font-lead);
   line-height: 1.65;
 }
@@ -1420,7 +1428,7 @@ tr.is-selected .project-selector:focus-visible {
   margin: 7px 0 0;
   padding: 0;
   list-style: none;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .about-interests li {
@@ -1465,7 +1473,7 @@ tr.is-selected .project-selector:focus-visible {
 .content-number { color: var(--color-v5-hint); text-align: right; }
 .content-title { color: var(--color-v5-bright); }
 .content-meta { color: var(--color-v5-hint); }
-.content-reader { min-width: 0; min-height: 0; padding: 12px 16px 24px; overflow: auto; background: var(--color-v5-strip); color: var(--color-v5-heading); }
+.content-reader { min-width: 0; min-height: 0; padding: 12px 16px 24px; overflow: auto; background: var(--color-v5-strip); color: var(--color-v5-text); }
 .content-detail-header { margin-bottom: 15px; padding: 8px 10px; }
 .content-detail-header h3, .content-detail-header p { margin: 0; }
 .content-detail-header p { margin-top: 3px; color: var(--color-v5-subtle); }
@@ -1484,7 +1492,7 @@ tr.is-selected .project-selector:focus-visible {
 .photo-thumb:focus-visible { border-color: var(--color-v5-structure); background: var(--color-v5-panel); }
 .photo-thumb img { display: block; width: 100%; height: auto; }
 .photo-thumb span { display: block; margin-top: 5px; text-align: left; }
-.photo-viewer { width: min(1100px, calc(100vw - 30px)); height: min(820px, calc(100dvh - 50px)); padding: 0; border: 1px solid var(--color-v5-focus); border-radius: 0; background: var(--color-terminal-bg); color: var(--color-v5-heading); }
+.photo-viewer { width: min(1100px, calc(100vw - 30px)); height: min(820px, calc(100dvh - 50px)); padding: 0; border: 1px solid var(--color-v5-focus); border-radius: 0; background: var(--color-terminal-bg); color: var(--color-v5-text); }
 /* Safari before 17.4 cannot read a custom property on ::backdrop; the literal
    is the token's own value, kept as the fallback. */
 .photo-viewer::backdrop { background: rgb(0 0 0 / 65%); background: var(--color-v5-backdrop); }
@@ -1520,7 +1528,7 @@ tr.is-selected .project-selector:focus-visible {
   align-items: center;
   justify-content: center;
   background: var(--color-v5-selection);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .command-form input {
@@ -1531,7 +1539,7 @@ tr.is-selected .project-selector:focus-visible {
   border: 0;
   outline: 0;
   background: var(--color-terminal-bg);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .command-form input::placeholder {
@@ -1602,7 +1610,7 @@ tr.is-selected .project-selector:focus-visible {
   border: 0;
   border-left: 1px solid var(--color-v5-line);
   background: var(--color-v5-selection);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   cursor: pointer;
 }
 
@@ -1642,7 +1650,7 @@ tr.is-selected .project-selector:focus-visible {
 }
 
 .help-content dd {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .help-content > p {
@@ -1757,7 +1765,9 @@ body.page {
 
 /* Entry and collection pages. */
 body.page .content-detail-header h1 { margin: 0; color: var(--color-v5-heading); font-size: 22px; line-height: 1.3; }
-body.page .rendered-content { max-width: 80ch; color: var(--color-v5-heading); }
+body.page .rendered-content { max-width: 80ch; color: var(--color-v5-text); }
+body.page .rendered-content h2,
+body.page .rendered-content h3 { color: var(--color-v5-heading); }
 body.page .rendered-content p,
 body.page .rendered-content li { max-width: 80ch; }
 body.page .rendered-content pre { padding: 10px 12px; }
@@ -1792,7 +1802,7 @@ body.page .photo-thumb { display: block; text-decoration: none; }
 .page-wiki caption { padding-bottom: 6px; color: var(--color-v5-hint); text-align: left; }
 .page-wiki th,
 .page-wiki td { padding: 7px 10px; border-bottom: 1px solid var(--color-v5-line); text-align: left; vertical-align: top; }
-.page-wiki th { background: var(--color-v5-on-hover); color: var(--color-v5-heading); }
+.page-wiki th { background: var(--color-v5-on-hover); color: var(--color-v5-text); }
 .page-wiki td:first-child { width: 34%; white-space: nowrap; }
 .page-wiki tbody tr:hover { background: var(--color-v5-panel); }
 .page-wiki .scroller { overflow-x: auto; }

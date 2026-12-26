@@ -74,7 +74,7 @@ html.wm-active body {
   padding: 4px 8px;
   background: var(--color-v5-canvas);
   border: 1px solid var(--color-v5-focus);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .wm-skip:focus {
@@ -355,7 +355,7 @@ html.wm-active body {
 .wm-clock {
   align-self: center;
   padding: 0 var(--v5-size-space-4);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 @media (max-width: 1599px) {
@@ -454,6 +454,30 @@ html[data-bar="hide"] .wm .wm-bar:focus-within,
 .wm-launcher .j3-command-palette-empty {
   padding: var(--v5-size-space-12) var(--v5-size-space-8);
   color: var(--color-v5-muted);
+}
+
+.wm .j3-command-palette-input,
+.wm .j3-command-palette-close,
+.wm .j3-command-palette-clear,
+.wm .j3-command-palette-search-icon,
+.wm .j3-text-field-input {
+  color: var(--color-v5-text);
+}
+
+.wm .j3-command-palette-close > [data-j3-cmp="J3Icon"]:not(.j3-icon-brand),
+.wm .j3-command-palette-clear > [data-j3-cmp="J3Icon"]:not(.j3-icon-brand) {
+  color: inherit;
+}
+
+.wm .j3-command-palette-option:not([aria-selected="true"]):not([data-selected="true"]):not(:hover):not(:active) .j3-command-palette-mark {
+  color: var(--color-v5-text);
+}
+
+@media (hover: hover) {
+  .wm .j3-command-palette-close:hover,
+  .wm .j3-command-palette-clear:hover {
+    color: var(--color-v5-heading);
+  }
 }
 
 .wm-launcher-row[data-selected="true"] {
@@ -650,7 +674,6 @@ html.wm-active .wm .workspace-layer,
 .wm-mark:focus-visible {
   outline: 1px solid var(--color-v5-focus);
   outline-offset: -1px;
-  color: var(--color-v5-heading);
 }
 
 .wm-win.is-on > .wm-title .wm-marks,
@@ -855,7 +878,7 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-pop-note b {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   font-weight: 400;
   min-width: 0;
   overflow: hidden;
@@ -1135,7 +1158,13 @@ html.wm-active .wm .workspace-layer,
   color: inherit;
 }
 
-.wm .wm-term .terminal-list li > .j3-terminal-t-hi {
+.wm .wm-term .j3-terminal-t-cmd,
+.wm .wm-term .j3-terminal-t-hi,
+.wm .wm-term .j3-terminal-t-bold {
+  color: var(--color-v5-text);
+}
+
+.wm .wm-term .identity-output .j3-terminal-t-bold {
   color: var(--color-v5-heading);
 }
 
@@ -1175,7 +1204,7 @@ html.wm-active .wm .workspace-layer,
 .wm .wm-term .shell-prompt.agnoster .prompt-path {
   padding: 0;
   background: transparent;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .wm-fill > * {
@@ -1276,7 +1305,7 @@ html.wm-active .wm .workspace-layer,
   border: 0;
   outline: 0;
   background: none;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   caret-color: var(--color-v5-active);
   caret-shape: block;
   font: inherit;
@@ -1403,8 +1432,7 @@ html.wm-active .wm .workspace-layer,
   color: var(--color-v5-muted);
 }
 
-.wm .wm-meta-row .content-permalink:hover,
-.wm .wm-meta-row .content-permalink:focus-visible {
+.wm .wm-meta-row .content-permalink:hover {
   color: var(--color-v5-heading);
 }
 
@@ -1636,7 +1664,7 @@ html.wm-active .wm .workspace-layer,
 .wm-mode b {
   padding: 0 var(--v5-size-space-8);
   background: var(--color-v5-select);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .wm-mode i {
@@ -1649,7 +1677,7 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-vim-msg {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1670,7 +1698,7 @@ html.wm-active .wm .workspace-layer,
 
 .wm-hl {
   background: var(--color-v5-select);
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   outline: 1px solid var(--color-v5-active);
 }
 
@@ -1734,7 +1762,7 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-ranger-col li.is-dir {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .wm-ranger-col li.is-on {
@@ -1786,7 +1814,7 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-meters b {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
   font-weight: 400;
 }
 
@@ -1852,7 +1880,7 @@ html.wm-active .wm .workspace-layer,
   font-size: 44px;
   line-height: 48px;
   font-weight: 400;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .wm-conky {
@@ -1999,7 +2027,7 @@ html.wm-active .wm .workspace-layer,
 
 .wm-log [data-kind="welcome"] {
   padding: 18px 0;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .wm-greet {
@@ -2012,7 +2040,7 @@ html.wm-active .wm .workspace-layer,
 }
 
 .wm-greet time {
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 .wm-login,
@@ -2097,7 +2125,7 @@ html.wm-active .wm .workspace-layer,
   font-size: 34px;
   line-height: 40px;
   font-weight: 400;
-  color: var(--color-v5-heading);
+  color: var(--color-v5-text);
 }
 
 /* Phone: two bars, tighter gaps; sizes stay. Reach comes from invisible layers. */

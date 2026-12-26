@@ -24,7 +24,7 @@
 .admin-direct .j3w1ctl-window { width: 100%; height: 100%; box-shadow: none; }
 
 .ctl-title-actions { display: flex; margin-left: auto; }
-.ctl-title-actions button { width: 30px; border: 0; border-left: 1px solid var(--color-v5-line); background: var(--color-v5-selection-inactive); color: var(--color-v5-heading); cursor: pointer; }
+.ctl-title-actions button { width: 30px; border: 0; border-left: 1px solid var(--color-v5-line); background: var(--color-v5-selection-inactive); color: var(--color-v5-text); cursor: pointer; }
 .ctl-menu { display: flex; min-height: 30px; align-items: center; gap: 22px; padding: 0 10px; overflow-x: auto; border-bottom: 1px solid var(--color-v5-line); background: var(--color-v5-raised); }
 .ctl-menu button { flex: 0 0 auto; border: 0; background: transparent; color: var(--color-v5-subtle); white-space: nowrap; cursor: pointer; }
 .ctl-menu button:hover { color: var(--color-v5-heading); }
@@ -43,7 +43,7 @@
 .ctl-field { display: grid; gap: 3px; }
 .ctl-field span { color: var(--color-v5-hint); }
 .ctl-field-help { color: var(--color-v5-hint); font-size: var(--v5-type-font-ui); line-height: 1.4; }
-.ctl-field input,.ctl-field select,.ctl-field textarea { width: 100%; min-width: 0; padding: 6px; border: 1px solid var(--color-v5-line); background: var(--color-terminal-bg); color: var(--color-v5-heading); font: inherit; }
+.ctl-field input,.ctl-field select,.ctl-field textarea { width: 100%; min-width: 0; padding: 6px; border: 1px solid var(--color-v5-line); background: var(--color-terminal-bg); color: var(--color-v5-text); font: inherit; }
 .ctl-field textarea { resize: vertical; line-height: 1.5; }
 .ctl-textarea-summary { min-height: 66px; }
 .ctl-textarea-body { min-height: 380px; }
@@ -74,10 +74,10 @@
 .ctl-actions { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px; border-top: 1px solid var(--color-v5-line); background: var(--color-v5-raised); }
 .ctl-button { min-height: 29px; padding: 3px 9px; border: 1px solid var(--color-v5-line); background: var(--color-v5-panel); color: var(--color-v5-text); cursor: pointer; }
 .ctl-button:hover { background: var(--color-v5-on-hover); color: var(--color-v5-heading); }
-.ctl-button-primary { border-color: var(--color-v5-focus); color: var(--color-v5-heading); }
+.ctl-button-primary { border-color: var(--color-v5-focus); }
 .ctl-button-danger { border-color: var(--color-v5-structure); }
 
-.ctl-preview { padding: 10px 14px; color: var(--color-v5-heading); line-height: 1.6; }
+.ctl-preview { padding: 10px 14px; color: var(--color-v5-text); line-height: 1.6; }
 .ctl-status { display: flex; min-height: 25px; align-items: center; gap: 12px; padding: 0 8px; background: var(--color-v5-selection-inactive); color: var(--color-v5-bright); white-space: nowrap; }
 .ctl-status-mode { min-width: 9ch; }
 .ctl-status-target { overflow: hidden; color: var(--color-v5-subtle); text-overflow: ellipsis; }
@@ -98,7 +98,7 @@
 .ctl-example:hover { background: var(--color-v5-panel); color: var(--color-v5-heading); }
 .ctl-offline { color: var(--color-v5-status-warn); }
 .ctl-loading { padding-inline: 4px; background: var(--color-v5-selection-inactive); color: var(--color-v5-bright); }
-.ctl-modified { color: var(--color-v5-heading); }
+.ctl-modified { color: var(--color-v5-text); }
 
 /* Mutation locking is intentionally high-contrast and historical-looking. */
 .is-mutation-locked .ctl-pane { background: var(--color-v5-raised); }

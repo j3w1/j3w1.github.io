@@ -160,6 +160,265 @@ test("no colour literal survives outside the generated theme block", async () =>
   }
 });
 
+/* Rose (--color-v5-text) is the default text colour; near-white
+   (--color-v5-heading / --color-v5-optical-white) is reserved for titles,
+   current/selected/active items, hover/pressed states, and contrast exceptions
+   on filled surfaces where no rose role reaches 4.5:1. */
+test("near-white is used only in reviewed allowed rules", async () => {
+  const nearWhiteRe = /--color-v5-(?:heading|optical-white)\b/;
+  const normalizeSelector = (sel) => sel.trim().replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ");
+
+  const stripCssComments = (css) => {
+    let out = "";
+    let i = 0;
+    while (i < css.length) {
+      const ch = css[i];
+      if (ch === '"' || ch === "'") {
+        const quote = ch;
+        out += ch;
+        i += 1;
+        while (i < css.length) {
+          const c = css[i];
+          out += c;
+          i += 1;
+          if (c === "\\" && i < css.length) {
+            out += css[i];
+            i += 1;
+          } else if (c === quote) {
+            break;
+          }
+        }
+        continue;
+      }
+      if (ch === "/" && css[i + 1] === "*") {
+        i += 2;
+        while (i < css.length && !(css[i] === "*" && css[i + 1] === "/")) i += 1;
+        i += 2;
+        continue;
+      }
+      out += ch;
+      i += 1;
+    }
+    return out;
+  };
+
+  const collectNearWhiteSelectors = (css, parent = "", atRule = "") => {
+    const found = [];
+    let ownDecls = "";
+    let i = 0;
+    let headerStart = 0;
+    while (i < css.length) {
+      const ch = css[i];
+      if (ch === '"' || ch === "'") {
+        const quote = ch;
+        i += 1;
+        while (i < css.length && css[i] !== quote) {
+          i += css[i] === "\\" ? 2 : 1;
+        }
+        i += 1;
+        continue;
+      }
+      if (ch === ";") {
+        ownDecls += css.slice(headerStart, i + 1);
+        headerStart = i + 1;
+        i += 1;
+        continue;
+      }
+      if (ch === "{") {
+        const header = normalizeSelector(css.slice(headerStart, i));
+        let depth = 1;
+        const bodyStart = i + 1;
+        i += 1;
+        while (i < css.length && depth > 0) {
+          const c = css[i];
+          if (c === '"' || c === "'") {
+            const quote = c;
+            i += 1;
+            while (i < css.length && css[i] !== quote) {
+              i += css[i] === "\\" ? 2 : 1;
+            }
+            i += 1;
+            continue;
+          }
+          if (c === "{") depth += 1;
+          else if (c === "}") depth -= 1;
+          i += 1;
+        }
+        const body = css.slice(bodyStart, i - 1);
+        const isAt = header.startsWith("@");
+        const nextParent = isAt
+          ? parent
+          : (parent ? `${parent} { ${header} }` : header);
+        const nextAt = isAt
+          ? (parent ? atRule : (atRule ? `${atRule} { ${header} }` : header))
+          : "";
+        found.push(...collectNearWhiteSelectors(body, nextParent, nextAt));
+        headerStart = i;
+        continue;
+      }
+      i += 1;
+    }
+    ownDecls += css.slice(headerStart);
+    const label = parent || atRule;
+    if (label && nearWhiteRe.test(ownDecls)) {
+      found.push(label);
+    }
+    return found;
+  };
+
+  const excludeThemeBlock = (css) => {
+    const start = css.indexOf(THEME_START);
+    const end = css.indexOf(THEME_END);
+    assert.ok(start >= 0 && end > start, "site.css must contain the generated theme block");
+    return `${css.slice(0, start)}\n${css.slice(end + THEME_END.length)}`;
+  };
+
+  /* Negative fixtures: nested rules, comment-like strings, and pre-theme rules
+     must all be caught rather than silently bypassed. */
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments('.wm-login h1 { & + p { color: var(--color-v5-heading) } }'),
+    ),
+    [".wm-login h1 { & + p }"],
+  );
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments(
+        'a::before { content: "/*"; } .leak { color: var(--color-v5-heading); } b::after { content: "*/"; }',
+      ),
+    ),
+    [".leak"],
+  );
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments(
+        excludeThemeBlock(
+          `body p { color: var(--color-v5-optical-white); }\n${THEME_START}\n:root { --color-v5-heading: #f4eeee; }\n${THEME_END}\n`,
+        ),
+      ),
+    ),
+    ["body p"],
+  );
+  assert.deepEqual(
+    collectNearWhiteSelectors(
+      stripCssComments(
+        "@page { @bottom-center { content: counter(page); color: var(--color-v5-heading); } }",
+      ),
+    ),
+    ["@page { @bottom-center }"],
+  );
+
+  const reviewed = {
+    "assets/css/site.css": new Set([
+      "a:hover",
+      '.workspace-link.is-active, .workspace-link[aria-current="page"]',
+      ".status-control:hover",
+      ".identity-name",
+      ".file-row.is-selected",
+      ".empty-directory .empty-title",
+      ".project-table tbody tr.is-selected",
+      '.project-filter-button[aria-pressed="true"]',
+      ".project-detail header span:first-child, .content-detail-header h3",
+      ".library-sidebar .is-selected",
+      ".content-entry.is-selected",
+      ".content-entry.is-selected .content-title, .file-row.is-selected > span, .project-table tbody tr.is-selected td",
+      ".content-entry.is-selected .content-meta, .content-entry.is-selected .content-number, .file-row.is-selected > span:not(:first-child)",
+      ".page-bar a:hover",
+      ".page-bar .is-here",
+      "body.page .content-detail-header h1",
+      "body.page .rendered-content h2, body.page .rendered-content h3",
+      ".page-hero h1",
+      ".page-wiki h3",
+    ]),
+    "admin/j3w1ctl.css": new Set([
+      ".ctl-menu button:hover",
+      '.ctl-collection[aria-pressed="true"], .ctl-entry[aria-pressed="true"]',
+      ".ctl-photo-preview-heading h4",
+      ".ctl-button:hover",
+      ".ctl-example:hover",
+      '.ctl-mobile-buffers button[aria-selected="true"]',
+    ]),
+    "src/style.css": new Set([
+      ".wm .workspace-link:hover, .wm-spaces a:hover",
+      '.wm .workspace-link.is-active, .wm .workspace-link[aria-current="page"], .wm-spaces a.is-on',
+      ".wm-spaces a.is-urgent",
+      ".wm-spaces a.is-drop",
+      ".wm-mode-pill",
+      ".wm-binding > b",
+      ".wm-tray-btn:hover, .wm-pill-btn:hover, .wm-clock-btn:hover, .wm .status-control:hover",
+      ".wm .j3-command-palette-close:hover, .wm .j3-command-palette-clear:hover",
+      '.wm-launcher-row[data-selected="true"]',
+      ".wm-win.is-on > .wm-title",
+      ".wm-win.is-urgent > .wm-title",
+      ".wm-mark:hover",
+      ".wm-win.is-on > .wm-title .wm-mark:hover",
+      ".wm-mark--close:hover",
+      ".wm-drop",
+      ".wm-pop-head",
+      ".wm-cal-head",
+      ".wm-cal-day.is-today",
+      '.wm-tab-btn[aria-selected="true"]',
+      '.wm-stack button[aria-selected="true"], .wm-tabbar-stacked .wm-tab-btn[aria-selected="true"]',
+      ".wm .wm-term .identity-output .j3-terminal-t-bold",
+      ".wm .content-detail-header h2, .wm .content-detail-header h3",
+      ".wm .wm-meta-row .content-permalink:hover",
+      ".wm .wm-buffer .content-entry.is-selected",
+      ".wm-prose-html h2, .wm-prose-html h3",
+      ".wm-buffer .ln--at::before",
+      ".wm-ranger-col li.is-on",
+      ".wm-login h1",
+    ]),
+  };
+
+  const siteCss = (await read("assets", "css", "site.css")).toString("utf8");
+  const authored = excludeThemeBlock(siteCss);
+  const sheets = [
+    ["assets/css/site.css", authored],
+    ["admin/j3w1ctl.css", (await read("admin", "j3w1ctl.css")).toString("utf8")],
+    ["src/style.css", (await read("src", "style.css")).toString("utf8")],
+  ];
+
+  for (const [name, css] of sheets) {
+    const allowed = reviewed[name];
+    const found = collectNearWhiteSelectors(stripCssComments(css));
+    const unexpected = found.filter((selector) => !allowed.has(selector));
+    assert.deepEqual(
+      unexpected,
+      [],
+      `${name} uses near-white outside the reviewed allowlist: ${unexpected.join("; ")}`,
+    );
+    const seen = new Set(found);
+    const stale = [...allowed].filter((selector) => !seen.has(selector));
+    assert.deepEqual(
+      stale,
+      [],
+      `${name} near-white allowlist has stale entries: ${stale.join("; ")}`,
+    );
+  }
+
+  const walk = async (dir) => {
+    const out = [];
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...(await walk(full)));
+      else if (entry.name.endsWith(".vue") || entry.name.endsWith(".js")) out.push(full);
+    }
+    return out;
+  };
+  const componentViolations = [];
+  for (const file of await walk(path.join(repoRoot, "src"))) {
+    const source = (await fs.readFile(file, "utf8"));
+    if (nearWhiteRe.test(source)) {
+      componentViolations.push(path.relative(repoRoot, file));
+    }
+  }
+  assert.deepEqual(
+    componentViolations,
+    [],
+    "components must not reference near-white tokens directly",
+  );
+});
+
 test("theme parsing and validation fail closed", async () => {
   assert.throws(
     () => parseDefaultProperties(":root {\n  --color-a: #000000;\n  --color-a: #111111;\n}\n"),

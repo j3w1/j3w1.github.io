@@ -23,7 +23,7 @@ const ensureStyle = () => {
   const link = document.createElement("link");
   link.id = "j3w1ctl-style";
   link.rel = "stylesheet";
-  link.href = "/admin/j3w1ctl.css?v=20261225";
+  link.href = "/admin/j3w1ctl.css?v=20261226";
   document.head.append(link);
 };
 
