@@ -31,7 +31,7 @@ onMounted(async () => {
   try {
     await ensureAdminConfig();
     if (unmounted) return;
-    const { openJ3w1ctl } = await import(/* @vite-ignore */ "/admin/j3w1ctl.js?v=20261225");
+    const { openJ3w1ctl } = await import(/* @vite-ignore */ "/admin/j3w1ctl.js?v=20261226");
     if (unmounted || !root.value) return;
     const handle = await openJ3w1ctl({ mount: root.value, direct: false });
     if (unmounted) {
