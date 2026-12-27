@@ -152,10 +152,11 @@ test("runPower emits i3exit toast and falls back to an error toast if power chun
   await page.reload();
   await page.waitForFunction(() => document.documentElement.classList.contains("wm-active"));
   await runLauncher(page, "i3exit reboot");
-  expect(hit).toBe(true);
+  // The launcher returns before the power import settles.
   await expect(
     page.locator("#dunst .dunst-toast").filter({ hasText: "reboot: power management unavailable" }),
   ).toBeVisible();
+  expect(hit).toBe(true);
 });
 
 /* ----------------------------------------------------- idle lock & guards */
